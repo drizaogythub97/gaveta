@@ -897,6 +897,31 @@ Unitários de busca (`tests/busca-sem-acento.test.ts`, 26), 9 e2e em
 `busca-sem-acento.spec.ts` — todos reprovam no código antigo —, e os de
 RLS da RPC nova.
 
+## Incidente de 30/12/2026 — painéis travados no carregamento ✅ PR #63
+
+Os painéis dos dois apps paravam no carregamento — o FiadoApp na animação,
+o Gaveta nem nela — para **qualquer conta** (reproduzido com conta
+descartável), sem nenhum erro no servidor: a Vercel registrou zero erros em 7
+dias, e Supabase, Auth e banco respondiam normalmente.
+
+**Causa:** o navegador bloqueava os scripts do próprio app pela CSP
+(`strict-dynamic`) — no HTML servido, só 1 de 15 `<script>` tinha o nonce. O
+Next 16 tira o nonce do header `Content-Security-Policy` da REQUISIÇÃO
+(`parseRequestHeaders`, em app-render), e o `proxy.ts` só o punha na
+resposta. O mesmo deploy que passava nos testes de produção em 18/11 parou
+em dezembro, sem mudança nossa: a plataforma deixou de entregar a CSP ao
+render. O login seguia funcionando porque o formulário envia sem script.
+
+**Correção:** a CSP também na requisição, como no guia de CSP do Next —
+`6442bd4` aqui, `b99b26f` no FiadoApp (#33). Provado em produção nos dois
+apps, computador e celular. **Guarda:** `tests/e2e/csp-nonce.spec.ts` (todo
+script com o nonce certo; nenhum bloqueio de CSP no console) — reprova no
+deploy quebrado de 18/11, passa na produção e no `next dev`.
+
+**Lição:** tela presa sem erro no servidor → olhar o console do navegador
+primeiro. Os service workers não guardam página, então o PWA pegou o
+conserto na hora.
+
 ## Evoluções pós-MVP (fora do escopo das 9 fases)
 
 - ~~**Preferências do usuário — taxas por forma de pagamento.**~~ ✅ **JÁ
