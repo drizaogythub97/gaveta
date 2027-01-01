@@ -13,6 +13,8 @@ import { redirect } from "next/navigation";
 import { AppNav } from "@/components/app/app-nav";
 import { AppSwitcher } from "@/components/app/app-switcher";
 import { BottomNav } from "@/components/app/bottom-nav";
+import { BuscarTudo } from "@/components/app/moderno/buscar-tudo";
+import { AcaoPrincipal, MenuLateral } from "@/components/app/moderno/menu-lateral";
 import { LogoutButton } from "@/components/app/logout-button";
 import { ModoChooser } from "@/components/app/modo-chooser";
 import { PersonalizationTip } from "@/components/app/personalization-tip";
@@ -21,6 +23,40 @@ import { Toaster } from "@/components/ui/sonner";
 import { createClient, obterUsuario } from "@/lib/supabase/server";
 import { parseTheme } from "@/lib/theme/theme";
 import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
+import { cn } from "@/lib/utils";
+
+/** Logo da loja (a personalizada, ou a do Gaveta: colorida no claro, branca no escuro). */
+function LogoDaLoja({
+  logoUrl,
+  pequena,
+}: {
+  logoUrl: string | null;
+  pequena?: boolean;
+}) {
+  const tamanho = pequena ? "size-8" : "size-10";
+  if (logoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logoUrl} alt="" className={cn(tamanho, "rounded-md object-cover")} />;
+  }
+  return (
+    <>
+      <Image
+        src={logoColorida}
+        alt=""
+        width={40}
+        height={40}
+        className={cn(tamanho, "object-contain dark:hidden")}
+      />
+      <Image
+        src={logoBranca}
+        alt=""
+        width={40}
+        height={40}
+        className={cn(tamanho, "hidden object-contain dark:block")}
+      />
+    </>
+  );
+}
 
 export default async function AppLayout({
   children,
@@ -71,6 +107,69 @@ export default async function AppLayout({
   const uiMode = await getUiModeFromCookie();
 
   const mostrarSwitcher = Boolean(ecoPrefs?.switcher_ativo);
+
+  // Modo Moderno (painel em blocos): menu lateral com os nomes e busca no
+  // topo no computador; no celular, cabeçalho enxuto com a lupa e a mesma
+  // barra de baixo do Minimalista (o variant `minimal` vale nos dois).
+  if (uiMode === "moderno") {
+    return (
+      <div className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className="bg-card border-border sticky top-0 hidden h-screen flex-col gap-5 border-r p-4 lg:flex print:hidden">
+          <Link
+            href="/dashboard"
+            className="text-foreground flex items-center gap-3 px-2 py-1 text-lg font-semibold tracking-tight"
+          >
+            <LogoDaLoja logoUrl={logoUrl} />
+            <span className="truncate">{brandName}</span>
+          </Link>
+          <MenuLateral />
+          <div className="mt-auto flex flex-col gap-3">
+            {mostrarSwitcher ? <AppSwitcher /> : null}
+            <p
+              className="text-muted-foreground truncate px-2 text-sm"
+              aria-label="Usuário conectado"
+            >
+              {displayName}
+            </p>
+            <LogoutButton />
+          </div>
+        </aside>
+        <div className="flex min-h-screen min-w-0 flex-col">
+          <header className="bg-background border-border sticky top-0 z-30 border-b print:hidden">
+            <div className="flex h-14 items-center gap-3 px-4 sm:h-16 lg:px-8">
+              <Link
+                href="/dashboard"
+                className="text-foreground flex min-w-0 flex-1 items-center gap-2.5 text-lg font-semibold tracking-tight lg:hidden"
+              >
+                <LogoDaLoja logoUrl={logoUrl} pequena />
+                <span className="truncate">{brandName}</span>
+              </Link>
+              <div className="hidden flex-1 lg:block" />
+              <BuscarTudo />
+              <AcaoPrincipal />
+              <div className="hidden items-center gap-2 sm:flex lg:hidden">
+                {mostrarSwitcher ? <AppSwitcher /> : null}
+                <LogoutButton />
+              </div>
+            </div>
+            <div className="hidden sm:block lg:hidden">
+              <AppNav />
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 max-sm:pb-24 lg:px-8 lg:py-6">
+            {children}
+          </main>
+        </div>
+        <BottomNav
+          displayName={displayName ?? ""}
+          mostrarSwitcher={mostrarSwitcher}
+        />
+        <ThemeSync theme={theme} />
+        <Toaster />
+        <PersonalizationTip isPersonalized={isPersonalized} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

@@ -11,6 +11,8 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { EcossistemaAnuncio } from "@/components/app/ecossistema-anuncio";
+import { carregarPainelModerno } from "@/lib/dashboard/painel-moderno";
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 
 import { formatBRL } from "@/lib/products/format";
 import {
@@ -21,6 +23,8 @@ import {
 import { createClient, obterUsuario } from "@/lib/supabase/server";
 import { CAIXA_PAYMENT_METHODS } from "@/lib/types/sales";
 import { cn } from "@/lib/utils";
+
+import { PainelModerno } from "./painel-moderno";
 
 export const metadata = {
   title: "Painel",
@@ -44,6 +48,18 @@ export default async function DashboardPage() {
 
   const greeting =
     (user?.user_metadata?.full_name as string | undefined) ?? user?.email ?? "";
+
+  // Modo Moderno: o painel em blocos, com as consultas que só ele usa.
+  if (user && (await getUiModeFromCookie()) === "moderno") {
+    const dados = await carregarPainelModerno(supabase, user.id);
+    return (
+      <PainelModerno
+        dados={dados}
+        saudacao={greeting}
+        mostrarAnuncio={mostrarAnuncio}
+      />
+    );
+  }
 
   const todayStart = todayStartISO();
   const monthStart = monthStartISO();

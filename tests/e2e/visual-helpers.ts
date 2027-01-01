@@ -48,8 +48,9 @@ export async function semRolagemHorizontal(page: Page) {
 }
 
 /** Acessibilidade (docs/02): alvos de toque com pelo menos 44px de altura. */
-export async function alvosGrandes(page: Page) {
-  const pequenos = await page.evaluate(() => {
+/** Botões e campos do <main> com menos de 44px de altura. */
+export async function alvosPequenos(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
     const main = document.querySelector("main");
     if (!main) return [];
     const alvos = Array.from(
@@ -77,5 +78,8 @@ export async function alvosGrandes(page: Page) {
       })
       .map((el) => `${el.tagName}.${el.className}`.slice(0, 80));
   });
-  expect(pequenos).toEqual([]);
+}
+
+export async function alvosGrandes(page: Page) {
+  expect(await alvosPequenos(page)).toEqual([]);
 }

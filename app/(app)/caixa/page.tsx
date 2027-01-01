@@ -52,7 +52,9 @@ export default async function CaixaPage() {
     // folga. O `-mx-24` que estava aqui valia 108px por lado: dava 1332px e
     // jogava 26px para fora da tela, com o título começando fora dela. Ver o
     // achado H de `docs/10-ACHADOS-DE-LOGICA.md`.
-    <section className="minimal:max-sm:gap-4 flex flex-col gap-6 xl:-mx-16 2xl:-mx-40">
+    // No Moderno o miolo já fica ao lado do menu lateral: a margem negativa
+    // que alarga o caixa na casca de hoje o empurraria para fora da tela.
+    <section className="minimal:max-sm:gap-4 moderno:xl:mx-0 moderno:2xl:mx-0 flex flex-col gap-6 xl:-mx-16 2xl:-mx-40">
       <header>
         <h1 className="minimal:max-sm:text-xl text-3xl font-semibold tracking-tight">
           Frente de caixa
