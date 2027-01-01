@@ -91,6 +91,7 @@ export default async function PreferencesPage() {
         initialPrefs={receiptPrefs}
         brandName={profileData.brand_name}
         logoUrl={initialLogoUrl}
+        agora={new Date().toISOString()}
       />
       <FeesSection initialFees={feesData} />
     </section>

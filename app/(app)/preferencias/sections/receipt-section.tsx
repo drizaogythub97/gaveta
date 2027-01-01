@@ -22,12 +22,17 @@ type Props = {
   initialPrefs: ReceiptPrefs;
   brandName: string | null;
   logoUrl: string | null;
+  /**
+   * Instante da venda de exemplo, vindo do servidor. Calcular aqui dava uma
+   * hora no servidor (a de quando ele carregou o arquivo) e outra no
+   * navegador: o texto não batia e o React refazia a tela inteira.
+   */
+  agora: string;
 };
 
 // Venda fictícia usada só para a pré-visualização do comprovante.
-const SAMPLE: ReceiptData = {
+const SAMPLE: Omit<ReceiptData, "createdAt"> = {
   id: "a1b2c3d4-0000-0000-0000-000000000000",
-  createdAt: new Date().toISOString(),
   status: "completed",
   paymentMethod: "dinheiro",
   installments: null,
@@ -41,7 +46,12 @@ const SAMPLE: ReceiptData = {
   ],
 };
 
-export function ReceiptSection({ initialPrefs, brandName, logoUrl }: Props) {
+export function ReceiptSection({
+  initialPrefs,
+  brandName,
+  logoUrl,
+  agora,
+}: Props) {
   const [paper, setPaper] = useState<ReceiptPaper>(initialPrefs.paper);
   const [showLogo, setShowLogo] = useState(initialPrefs.showLogo);
   const [showName, setShowName] = useState(initialPrefs.showName);
@@ -117,14 +127,14 @@ export function ReceiptSection({ initialPrefs, brandName, logoUrl }: Props) {
               name="show_logo"
               value={showLogo ? "on" : ""}
             />
-            <label className="flex items-center gap-3 text-base">
+            <label className="flex min-h-11 items-center gap-3 text-base">
               <Checkbox
                 checked={showName}
                 onCheckedChange={(v) => setShowName(v === true)}
               />
               <span>Nome da loja</span>
             </label>
-            <label className="flex items-center gap-3 text-base">
+            <label className="flex min-h-11 items-center gap-3 text-base">
               <Checkbox
                 checked={showLogo}
                 onCheckedChange={(v) => setShowLogo(v === true)}
@@ -180,7 +190,7 @@ export function ReceiptSection({ initialPrefs, brandName, logoUrl }: Props) {
               }}
             >
               <Receipt
-                data={SAMPLE}
+                data={{ ...SAMPLE, createdAt: agora }}
                 prefs={previewPrefs}
                 brand={{ name: brandName, logoUrl }}
               />

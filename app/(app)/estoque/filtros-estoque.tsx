@@ -226,7 +226,8 @@ function LimparFiltros({ filtros }: { filtros: FiltrosEstoque }) {
           page: null,
         })
       }
-      className="text-primary self-start text-base font-medium underline underline-offset-4 hover:no-underline"
+      // Alvo de 44px; a margem negativa mantém o lugar do texto na tela.
+      className="text-primary -my-2 inline-flex min-h-11 items-center self-start text-base font-medium underline underline-offset-4 hover:no-underline"
     >
       Limpar filtros
     </button>
