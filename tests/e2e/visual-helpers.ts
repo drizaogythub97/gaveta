@@ -74,7 +74,18 @@ export async function alvosPequenos(page: Page): Promise<string[]> {
         // de bloco; a regra de 44px vale para botões e campos.
         const ehLinkDeTexto =
           el.tagName === "A" && !el.className.includes("h-1");
-        return !ehLinkDeTexto && r.height < 44;
+        // A área de toque pode crescer por um pseudo-elemento absoluto com
+        // margem negativa, sem mexer no layout (a lixeira do a-receber tem
+        // 36px e `after:-inset-1.5`): o toque vale na caixa dele.
+        let altura = r.height;
+        for (const qual of ["::before", "::after"]) {
+          const p = getComputedStyle(el, qual);
+          if (p.content === "none" || p.content === "normal" || p.position !== "absolute") continue;
+          const [topo, baixo] = [parseFloat(p.top), parseFloat(p.bottom)];
+          if (Number.isNaN(topo) || Number.isNaN(baixo)) continue;
+          altura = Math.max(altura, el.getBoundingClientRect().height - topo - baixo);
+        }
+        return !ehLinkDeTexto && altura < 44;
       })
       .map((el) => `${el.tagName}.${el.className}`.slice(0, 80));
   });
