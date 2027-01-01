@@ -922,6 +922,72 @@ deploy quebrado de 18/11, passa na produção e no `next dev`.
 primeiro. Os service workers não guardam página, então o PWA pegou o
 conserto na hora.
 
+## Modo Moderno — painel em blocos (2027-01-01) ⏳ PR #66 + fiadoapp-v2#37, aguardando o dono
+
+Pedido do dono depois de ver os protótipos de layout: dos três conceitos,
+ficou o **Painel em Blocos**, como uma **terceira opção** de modo de exibição
+nos DOIS apps. Simples e Minimalista continuam exatamente como eram e
+continuam selecionáveis; o Moderno é escolhido em Preferências (por
+aparelho) ou na tela de escolha da primeira visita no celular.
+
+**Como funciona** (igual nos dois apps):
+
+- O cookie do modo (`gaveta_ui_mode` / `fiado_ui_mode`) aceita `moderno`;
+  as constantes moram em `lib/ui-mode/modos.ts` (sem nada de servidor).
+- No celular, o Moderno **reaproveita a estrutura do Minimalista** — a
+  variante `minimal:` vale para os dois (`[data-ui-mode="minimalista"]` e
+  `[data-ui-mode="moderno"]`) —, com o visual em blocos por cima. A variante
+  nova `moderno:` é só dele.
+- No computador ele muda a casca, que vem do servidor: menu lateral com os
+  nomes, "Buscar tudo" no topo (Ctrl+K) e a ação principal (Abrir a frente
+  de caixa / Nova venda). Por isso entrar ou sair do Moderno faz
+  `router.refresh()`; trocar entre Simples e Minimalista segue só CSS.
+- Cores: fundo neutro `#f5f6f7`, cartão branco, a cor da marca só no que é
+  ação; no escuro, a paleta de sempre. Letra de dados (Space Grotesk,
+  `preload: false`) só em títulos e números, e só baixada no Moderno.
+- Painel do Gaveta: 4 números iguais, faturamento com Hoje / 7 dias / Mês e
+  número que rola, "Como pagaram", vendas a prazo do caixa, despesas de 30
+  dias, 4 atalhos iguais e as últimas vendas. Painel do FiadoApp: a busca
+  rápida (pedido de 2026-07-11), A receber / Vendas ativas / Inadimplentes /
+  Clientes, "Pagas e em aberto" do mês (mesma conta da Analytics), maiores
+  saldos e 4 atalhos iguais.
+- "Buscar tudo": produto (Gaveta) ou cliente (FiadoApp), ações e telas, com
+  a regra de busca de sempre (sem acento, por pedaço, com erro de digitação).
+
+**Migration 0026** (só Gaveta, aplicada e conferida no catálogo em
+01/01/2027): `resumo_por_forma` e `vendas_por_hora`, SECURITY INVOKER,
+`search_path` vazio e sem o papel anônimo (regra 5.1). O FiadoApp não
+precisou de migration.
+
+**Achados de passagem, corrigidos para todos os modos:** a pré-visualização
+do comprovante em Preferências calculava "agora" no servidor (na hora em que
+ele carregou o arquivo) e de novo no navegador — o texto não batia e o React
+refazia a tela (erro de hidratação); alvos abaixo de 44px (caixas do
+comprovante e "Limpar filtros" do Estoque no Gaveta; o X do anúncio e
+"Selecionar todas" do Relatório no FiadoApp); e o contorno de foco duplo dentro do campo de busca, porque o
+`*:focus-visible` global fica fora das camadas do Tailwind e vence
+`focus-visible:outline-none` — quem precisa tirar usa estilo direto.
+
+### Decisões que a próxima sessão não deve refazer
+
+1. **O Moderno não substitui nada**: é a terceira opção. Simples e
+   Minimalista não mudam (a suíte completa prova).
+2. **As telas internas são as mesmas** em todos os modos; o Moderno troca a
+   casca, o painel e as cores. Tela nova que use `minimal:max-sm:` já vale
+   para ele.
+3. **Cor de dado deriva da marca ou é cinza** (`--dado-*`), com legenda de
+   nome, porcentagem e valor: nada de paleta de arco-íris (pedido do dono).
+
+### Testes
+
+Gaveta: `tests/e2e/modo-moderno-visual.spec.ts` (computador e celular) —
+painel, busca, navegação, venda no caixa, troca de modo e **todas as 21
+telas** nos temas claro e escuro (rolagem lateral, alvos de 44px, contraste
+AA), mais 9 unitários das contas do painel. FiadoApp:
+`tests/e2e/modo-moderno.spec.ts` (12: as 16 telas em computador e celular,
+claro e escuro, a escolha da primeira visita e uma venda de verdade) e os
+unitários de contraste do Moderno e das contas do painel.
+
 ## Evoluções pós-MVP (fora do escopo das 9 fases)
 
 - ~~**Preferências do usuário — taxas por forma de pagamento.**~~ ✅ **JÁ
