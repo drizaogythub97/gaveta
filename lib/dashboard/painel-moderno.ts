@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { esperadoNaGaveta } from "@/lib/caixa/esperado";
 import { resumoFiadoPdv } from "@/lib/ecossistema-server";
 import { formatQuantity } from "@/lib/products/format";
 
@@ -30,6 +31,8 @@ export type DadosPainelModerno = {
   aPrazoDoCaixa: number | null;
   /** Hora em que o caixa abriu (ISO), ou null se está fechado. */
   caixaAbertoEm: string | null;
+  /** Dinheiro esperado na gaveta agora (caixa aberto), ou null com o caixa fechado. */
+  naGaveta: number | null;
   ultimasVendas: {
     id: string;
     total: number;
@@ -100,7 +103,7 @@ export async function carregarPainelModerno(
     resumoFiadoPdv(supabase, userId),
     supabase
       .from("cash_sessions")
-      .select("opened_at")
+      .select("id, opened_at, opening_amount")
       .eq("status", "open")
       .maybeSingle(),
     supabase
@@ -110,6 +113,11 @@ export async function carregarPainelModerno(
       .order("created_at", { ascending: false })
       .limit(5),
   ]);
+
+  // "Na gaveta": a mesma conta da tela de abertura e fechamento do caixa.
+  // Depende da sessão aberta, por isso vem depois da leva acima.
+  const sessao = caixa.data as { id: string; opened_at: string; opening_amount: number } | null;
+  const naGaveta = sessao ? await esperadoNaGaveta(supabase, sessao) : null;
 
   const diaHoje = hojeNaLoja();
   const dias = (porDia.data ?? []) as { dia: string; recebido: number | string }[];
@@ -163,7 +171,8 @@ export async function carregarPainelModerno(
       categorias: despesasLinhas.map((d) => d.categoria),
     },
     aPrazoDoCaixa: prefs.data?.fiado_pdv_ativo ? aPrazo.aReceber : null,
-    caixaAbertoEm: (caixa.data?.opened_at as string | undefined) ?? null,
+    caixaAbertoEm: sessao?.opened_at ?? null,
+    naGaveta,
     ultimasVendas: (
       (ultimas.data ?? []) as {
         id: string;

@@ -1,6 +1,8 @@
-import { FileText, History } from "lucide-react";
+import { Boxes, FileText, History } from "lucide-react";
 
 import { LinkAcao } from "@/components/app/link-acao";
+import { m } from "@/components/app/moderno/estilos";
+import { Cabecalho, Vazio } from "@/components/app/moderno/pecas";
 import { Paginacao } from "@/components/app/paginacao";
 import { RegiaoEmEspera } from "@/components/app/regiao-em-espera";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,6 +23,9 @@ import { createClient } from "@/lib/supabase/server";
 import type { Product } from "@/lib/types/db";
 import { cn } from "@/lib/utils";
 
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
+
+import { AbasDoEstoque } from "./abas-do-estoque";
 import { FiltrosDoEstoque } from "./filtros-estoque";
 import { StockRow } from "./stock-row";
 
@@ -150,6 +155,95 @@ export default async function InventoryPage({
   const paginaAtual = Math.min(filtros.pagina, totalPaginas);
   const products = (data ?? []) as Product[];
   const comFiltro = temFiltroEstoque(filtros);
+
+  if ((await getUiModeFromCookie()) === "moderno") {
+    // "7 produtos acabando": a contagem do estoque baixo, sem trazer linhas.
+    const { count: acabando } = await supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("track_stock", true)
+      .lte("stock_quantity", LOW_STOCK_THRESHOLD);
+    const n = acabando ?? 0;
+    return (
+      <section className="flex flex-col gap-3.5">
+        <Cabecalho
+          titulo="Estoque"
+          sub={
+            n === 0
+              ? "Nenhum produto acabando."
+              : `${n} ${n === 1 ? "produto acabando" : "produtos acabando"}`
+          }
+          acoes={
+            <LinkAcao
+              href="/estoque/compras/nova"
+              className={m.botao}
+              icone={<FileText aria-hidden="true" />}
+            >
+              Entrada por nota
+            </LinkAcao>
+          }
+        />
+        <AbasDoEstoque atual="/estoque" />
+        <FiltrosDoEstoque filtros={filtros} moderno />
+
+        {error ? (
+          <p className="text-destructive text-base" role="alert">
+            Não foi possível carregar o estoque.
+          </p>
+        ) : products.length === 0 ? (
+          <div className={m.bloco}>
+            <Vazio
+              Icone={Boxes}
+              acao={
+                comFiltro ? (
+                  <LinkAcao href="/estoque" className={m.botao}>
+                    Limpar filtros
+                  </LinkAcao>
+                ) : null
+              }
+            >
+              {comFiltro
+                ? "Nenhum produto bateu com os filtros."
+                : "Nenhum produto controlado por estoque ainda. Itens sob demanda ficam em Produtos."}
+            </Vazio>
+          </div>
+        ) : (
+          <RegiaoEmEspera>
+            {codigosTruncados ? (
+              <p className={`${m.bloco} text-[0.9375rem]`} role="status">
+                Muitos códigos de barras combinam com “{filtros.termo}”. A busca por código
+                considerou os {TETO_CODIGOS} primeiros — digite mais números para encontrar o
+                produto certo.
+              </p>
+            ) : null}
+            {saoParecidos ? (
+              <p role="status" className="text-muted-foreground text-sm">
+                Nenhum produto com “{filtros.termo}” escrito assim. Estes têm o nome parecido:
+              </p>
+            ) : null}
+            {totalPaginas === 1 ? (
+              <p className="text-muted-foreground text-sm" aria-live="polite">
+                {total} {total === 1 ? "produto" : "produtos"} no recorte atual.
+              </p>
+            ) : null}
+            <ul className={m.lista}>
+              {products.map((p) => (
+                <StockRow key={p.id} product={p} moderno />
+              ))}
+            </ul>
+            <Paginacao
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              total={total}
+              singular="produto"
+              plural="produtos"
+              rotulo="Páginas da lista do estoque"
+            />
+          </RegiaoEmEspera>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="minimal:max-sm:gap-4 flex flex-col gap-6">

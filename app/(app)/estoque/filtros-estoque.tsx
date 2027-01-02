@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { ChevronDown } from "lucide-react";
+
 import { BuscaNome } from "@/components/app/busca-nome";
+import { m } from "@/components/app/moderno/estilos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOW_STOCK_THRESHOLD } from "@/lib/dashboard/dates";
@@ -24,12 +27,83 @@ const ESPERA_MS = 400;
  * Os controles ficam FORA da região que esmaece: quem acabou de tocar num
  * campo precisa continuar mexendo nele enquanto o servidor responde.
  */
-export function FiltrosDoEstoque({ filtros }: { filtros: FiltrosEstoque }) {
+export function FiltrosDoEstoque({
+  filtros,
+  moderno = false,
+}: {
+  filtros: FiltrosEstoque;
+  /** Modo Moderno: busca de ponta a ponta, chips dos recortes comuns e o resto em "Mais filtros". */
+  moderno?: boolean;
+}) {
   const { pendente, aplicar } = useFiltroNav();
   const deId = useId();
   const ateId = useId();
   const minId = useId();
   const maxId = useId();
+
+  if (moderno) {
+    const semEstoque = filtros.maxTexto === "0" && !filtros.soBaixo;
+    const todos = !filtros.soBaixo && !semEstoque;
+    // O resto dos filtros fica recolhido; abre sozinho se algum estiver em uso.
+    const maisEmUso =
+      filtros.de !== "" ||
+      filtros.ate !== "" ||
+      filtros.minTexto !== "" ||
+      (filtros.maxTexto !== "" && !semEstoque);
+    const chips: { rotulo: string; ativo: boolean; muda: Record<string, string | null> }[] = [
+      { rotulo: "Todos", ativo: todos, muda: { low: null, max: null } },
+      { rotulo: "Estoque baixo", ativo: filtros.soBaixo, muda: { low: "1", max: null } },
+      { rotulo: "Sem estoque", ativo: semEstoque, muda: { low: null, max: "0" } },
+    ];
+    return (
+      <div className="flex flex-col gap-2.5">
+        <BuscaNome
+          termoAtual={filtros.termo}
+          rotulo="Buscar produto por nome ou código"
+          placeholder="Buscar produto ou código"
+          comCamera
+        />
+        <div role="group" aria-label="Recorte do estoque" aria-busy={pendente} className="flex flex-wrap items-center gap-1.5">
+          {chips.map((chip) => (
+            <button
+              key={chip.rotulo}
+              type="button"
+              aria-pressed={chip.ativo}
+              onClick={() => aplicar({ ...chip.muda, page: null })}
+              className={chip.ativo ? m.chipAtivo : m.chip}
+            >
+              {chip.rotulo}
+            </button>
+          ))}
+        </div>
+        <details open={maisEmUso} className="group">
+          <summary className="text-primary -my-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
+            <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+            Mais filtros: data de cadastro e quantidade
+          </summary>
+          <div className={`${m.bloco} mt-1.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
+            <CampoData id={deId} rotulo="Cadastrado a partir de" param="from" valor={filtros.de} />
+            <CampoData id={ateId} rotulo="Cadastrado até" param="to" valor={filtros.ate} />
+            <CampoQuantidade
+              id={minId}
+              rotulo="Quantidade mínima"
+              param="min"
+              valorAtual={filtros.minTexto}
+              placeholder="Ex.: 1"
+            />
+            <CampoQuantidade
+              id={maxId}
+              rotulo="Quantidade máxima"
+              param="max"
+              valorAtual={filtros.maxTexto}
+              placeholder={`Ex.: ${LOW_STOCK_THRESHOLD}`}
+            />
+          </div>
+        </details>
+        <LimparFiltros filtros={filtros} />
+      </div>
+    );
+  }
 
   return (
     <fieldset className="ring-foreground/10 bg-card minimal:max-sm:p-4 flex flex-col gap-4 rounded-xl p-5 ring-1">
@@ -107,7 +181,7 @@ function CampoData({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-base">
+      <Label htmlFor={id} className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
         {rotulo}
       </Label>
       <Input
@@ -171,7 +245,7 @@ function CampoQuantidade({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-base">
+      <Label htmlFor={id} className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
         {rotulo}
       </Label>
       <Input

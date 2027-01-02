@@ -41,7 +41,11 @@ export function FiltroChips({
   });
 
   return (
-    <nav aria-label={rotulo} aria-busy={pendente} className="flex flex-wrap gap-2">
+    <nav
+      aria-label={rotulo}
+      aria-busy={pendente}
+      className="moderno:gap-1.5 flex flex-wrap gap-2"
+    >
       {opcoes.map((opcao) => {
         const ativo = opcao.value === atual;
         return (
@@ -65,9 +69,11 @@ export function FiltroChips({
             aria-current={ativo ? "true" : undefined}
             className={cn(
               "flex h-11 items-center rounded-lg px-4 text-base font-medium transition-colors",
+              // Moderno: chip branco com linha fina; o escolhido na cor da marca.
+              "moderno:rounded-[0.625rem] moderno:px-3.5 moderno:text-[0.90625rem] moderno:font-semibold",
               ativo
                 ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground",
+                : "bg-muted text-muted-foreground hover:text-foreground moderno:bg-card moderno:text-foreground moderno:ring-1 moderno:ring-inset moderno:ring-input moderno:hover:bg-muted",
             )}
           >
             {opcao.label}

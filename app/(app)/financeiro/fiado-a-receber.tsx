@@ -29,12 +29,12 @@ export function FiadoAReceberBlock({ vendas }: { vendas: FiadoAReceber[] }) {
   return (
     <section
       aria-labelledby="fiado-receber-heading"
-      className="border-red-200 bg-red-50/60 flex flex-col gap-3 rounded-xl border p-5 dark:border-red-500/20 dark:bg-red-500/5"
+      className="border-red-200 bg-red-50/60 moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border moderno:dark:bg-card flex flex-col gap-3 rounded-xl border p-5 dark:border-red-500/20 dark:bg-red-500/5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           id="fiado-receber-heading"
-          className="minimal:max-sm:text-lg flex items-center gap-2 text-xl font-semibold"
+          className="minimal:max-sm:text-lg moderno:text-[1.0625rem] moderno:font-bold flex items-center gap-2 text-xl font-semibold"
         >
           A receber via FiadoApp
           <FiadoappBadge rotulo="FiadoApp" />
@@ -51,7 +51,7 @@ export function FiadoAReceberBlock({ vendas }: { vendas: FiadoAReceber[] }) {
         {vendas.map((v) => (
           <li
             key={v.id}
-            className="bg-card ring-foreground/10 flex items-center gap-3 rounded-lg p-3 ring-1"
+            className="bg-card ring-foreground/10 moderno:rounded-[0.75rem] moderno:ring-border flex items-center gap-3 rounded-lg p-3 ring-1"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-base font-medium">

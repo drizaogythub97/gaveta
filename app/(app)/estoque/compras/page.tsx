@@ -1,6 +1,8 @@
-import { ArrowLeft, FileText, Plus } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 
+import { m as estilo } from "@/components/app/moderno/estilos";
+import { Cabecalho, Vazio } from "@/components/app/moderno/pecas";
 import { Paginacao } from "@/components/app/paginacao";
 import { RegiaoEmEspera } from "@/components/app/regiao-em-espera";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,8 +10,10 @@ import { formatDateOnly } from "@/lib/dashboard/dates";
 import { formatBRL } from "@/lib/products/format";
 import { createClient } from "@/lib/supabase/server";
 import { PURCHASE_SOURCE_LABELS, type Purchase } from "@/lib/types/purchases";
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 import { cn } from "@/lib/utils";
 
+import { AbasDoEstoque } from "../abas-do-estoque";
 import { NotaCanceladaBadge } from "./nota-cancelada-badge";
 
 export const metadata = {
@@ -65,6 +69,85 @@ export default async function ComprasPage({
       .order("created_at", { ascending: false })
       .range(inicio, inicio + PAGE_SIZE - 1);
     compras = (pagina ?? []) as unknown as PurchaseRow[];
+  }
+
+  if ((await getUiModeFromCookie()) === "moderno") {
+    return (
+      <section className="flex flex-col gap-3.5">
+        <Cabecalho
+          titulo="Estoque"
+          sub={
+            total === 0
+              ? "Nenhuma nota de compra lançada ainda."
+              : `${total} ${total === 1 ? "nota lançada" : "notas lançadas"}, da mais recente à mais antiga`
+          }
+          acoes={
+            <Link href="/estoque/compras/nova" className={estilo.botaoPrincipal}>
+              <Plus aria-hidden="true" />
+              Lançar nota
+            </Link>
+          }
+        />
+        <AbasDoEstoque atual="/estoque/compras" />
+        {error ? (
+          <p className="text-destructive text-base" role="alert">
+            Não foi possível carregar as notas.
+          </p>
+        ) : compras.length === 0 ? (
+          <div className={estilo.bloco}>
+            <Vazio Icone={FileText}>
+              <p className="text-foreground font-semibold">Nenhuma nota lançada ainda</p>
+              <p>Ao lançar a nota de uma compra, o estoque entra e o custo dos produtos fica em dia.</p>
+            </Vazio>
+          </div>
+        ) : (
+          <RegiaoEmEspera>
+            <ul className={estilo.lista}>
+              {compras.map((compra) => {
+                const itens = compra.purchase_items?.[0]?.count ?? 0;
+                const cancelada = compra.voided_at !== null;
+                return (
+                  <li key={compra.id}>
+                    <Link
+                      href={`/estoque/compras/${compra.id}`}
+                      className={cn(estilo.item, estilo.itemAcao)}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className={cn(estilo.itemTitulo, "flex flex-wrap items-center gap-2")}>
+                          {compra.supplier_name ?? "Fornecedor não informado"}
+                          {cancelada ? <NotaCanceladaBadge /> : null}
+                        </span>
+                        <span className={estilo.itemSub}>
+                          {formatDateOnly(compra.issued_on)} · {itens} {itens === 1 ? "item" : "itens"} ·{" "}
+                          {PURCHASE_SOURCE_LABELS[compra.source]}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          estilo.valor,
+                          cancelada ? "text-muted-foreground line-through" : undefined,
+                        )}
+                      >
+                        {formatBRL(compra.total)}
+                      </span>
+                      <ChevronRight aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Paginacao
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              total={total}
+              singular="nota"
+              plural="notas"
+              rotulo="Páginas do histórico de notas"
+            />
+          </RegiaoEmEspera>
+        )}
+      </section>
+    );
   }
 
   return (

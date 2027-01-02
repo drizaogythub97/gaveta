@@ -1,10 +1,15 @@
-import { LockKeyhole, Unlock } from "lucide-react";
+import { LockKeyhole, Unlock, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { CaixaFullscreenTip } from "@/components/app/caixa-fullscreen-tip";
+import { m } from "@/components/app/moderno/estilos";
+import { esperadoNaGaveta } from "@/lib/caixa/esperado";
+import { formatTime } from "@/lib/dashboard/dates";
+import { formatBRL } from "@/lib/products/format";
 import { listarTags } from "@/lib/products/tags";
 import { createClient, obterUsuario } from "@/lib/supabase/server";
 import { DEFAULT_FEES, type PaymentFees } from "@/lib/preferences/types";
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 
 import { loadPaymentFees } from "./actions";
 import { PosClient } from "./pos-client";
@@ -26,7 +31,7 @@ export default async function CaixaPage() {
       loadPaymentFees(),
       supabase
         .from("cash_sessions")
-        .select("id, opened_at")
+        .select("id, opened_at, opening_amount")
         .eq("status", "open")
         .maybeSingle(),
       supabase
@@ -40,6 +45,45 @@ export default async function CaixaPage() {
   const fees: PaymentFees = dbFees ?? DEFAULT_FEES;
   const fiadoPdvAtivo = Boolean(prefs?.fiado_pdv_ativo);
 
+  // Moderno: o cabeçalho diz como está o caixa ("aberto às 07:42 · R$ 319,04
+  // esperados na gaveta") e leva às ações dele, no lugar da faixa.
+  if ((await getUiModeFromCookie()) === "moderno") {
+    const sessao = openSession as { id: string; opened_at: string; opening_amount: number } | null;
+    const esperado = sessao ? await esperadoNaGaveta(supabase, sessao) : 0;
+    return (
+      <section className="flex flex-col gap-4">
+        <PosClient
+          fees={fees}
+          fiadoPdvAtivo={fiadoPdvAtivo}
+          tags={tags}
+          moderno={{
+            sub: sessao
+              ? `Caixa aberto às ${formatTime(sessao.opened_at)} · ${formatBRL(esperado)} esperados na gaveta`
+              : "Caixa fechado. Abra para controlar o dinheiro do dia.",
+            acoes: sessao ? (
+              <>
+                <Link href="/caixa/sessao" className={m.botao}>
+                  <Wallet aria-hidden="true" />
+                  <span>Sangria ou suprimento</span>
+                </Link>
+                <Link href="/caixa/sessao" className={m.botao}>
+                  <LockKeyhole aria-hidden="true" />
+                  <span>Fechar o caixa</span>
+                </Link>
+              </>
+            ) : (
+              <Link href="/caixa/sessao" className={m.botao}>
+                <Unlock aria-hidden="true" />
+                <span>Abrir o caixa</span>
+              </Link>
+            ),
+          }}
+        />
+        <CaixaFullscreenTip />
+      </section>
+    );
+  }
+
   return (
     // O caixa é a tela mais densa do sistema (duas colunas com números
     // grandes) e herdava o `max-w-5xl` do layout, apertando o total contra o
@@ -52,9 +96,7 @@ export default async function CaixaPage() {
     // folga. O `-mx-24` que estava aqui valia 108px por lado: dava 1332px e
     // jogava 26px para fora da tela, com o título começando fora dela. Ver o
     // achado H de `docs/10-ACHADOS-DE-LOGICA.md`.
-    // No Moderno o miolo já fica ao lado do menu lateral: a margem negativa
-    // que alarga o caixa na casca de hoje o empurraria para fora da tela.
-    <section className="minimal:max-sm:gap-4 moderno:xl:mx-0 moderno:2xl:mx-0 flex flex-col gap-6 xl:-mx-16 2xl:-mx-40">
+    <section className="minimal:max-sm:gap-4 flex flex-col gap-6 xl:-mx-16 2xl:-mx-40">
       <header>
         <h1 className="minimal:max-sm:text-xl text-3xl font-semibold tracking-tight">
           Frente de caixa

@@ -36,24 +36,24 @@ export function ExpensesClient({
   total: number;
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="moderno:gap-3.5 flex flex-col gap-6">
       <ExpenseForm defaultDate={defaultDate} />
 
-      <section className="bg-primary text-primary-foreground flex items-center justify-between rounded-xl p-5">
-        <span className="text-base opacity-90">Total de despesas no período</span>
-        <span className="minimal:max-sm:text-xl text-3xl font-bold tabular-nums sm:text-4xl">
+      <section className="bg-primary text-primary-foreground moderno:rounded-2xl moderno:bg-card moderno:p-4 moderno:text-card-foreground moderno:ring-1 moderno:ring-border moderno:flex-wrap moderno:gap-x-3 moderno:gap-y-1 flex items-center justify-between rounded-xl p-5">
+        <span className="moderno:opacity-100 moderno:text-[0.9375rem] text-base opacity-90">Total de despesas no período</span>
+        <span className="minimal:max-sm:text-xl moderno:text-[1.625rem] moderno:sm:text-[1.625rem] font-dados text-3xl font-bold tabular-nums sm:text-4xl">
           {formatBRL(total)}
         </span>
       </section>
 
       {expenses.length === 0 ? (
-        <div className="bg-muted/40 rounded-xl p-8 text-center">
-          <p className="text-base">
+        <div className="bg-muted/40 moderno:rounded-2xl moderno:bg-card moderno:ring-1 moderno:ring-border rounded-xl p-8 text-center">
+          <p className="moderno:text-muted-foreground text-base">
             Nenhuma despesa neste período. Use o formulário acima para registrar.
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="moderno:gap-0 moderno:divide-y moderno:divide-border moderno:overflow-hidden moderno:rounded-2xl moderno:bg-card moderno:ring-1 moderno:ring-border flex flex-col gap-2">
           {expenses.map((e) => (
             <ExpenseRow key={e.id} expense={e} />
           ))}
@@ -95,9 +95,9 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
   }
 
   return (
-    <section className="ring-foreground/10 bg-card flex flex-col gap-4 minimal:max-sm:p-4 rounded-xl p-5 ring-1">
-      <h2 className="minimal:max-sm:text-lg flex items-center gap-2 text-xl font-semibold">
-        <Plus aria-hidden="true" className="size-6" />
+    <section className="ring-foreground/10 bg-card minimal:max-sm:p-4 moderno:gap-3 moderno:rounded-2xl moderno:p-4 moderno:ring-border flex flex-col gap-4 rounded-xl p-5 ring-1">
+      <h2 className="minimal:max-sm:text-lg moderno:text-[1.0625rem] moderno:font-bold flex items-center gap-2 text-xl font-semibold">
+        <Plus aria-hidden="true" className="moderno:size-5 size-6" />
         Registrar despesa
       </h2>
       {feedback ? (
@@ -120,7 +120,7 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="expense-date" className="text-base">
+          <Label htmlFor="expense-date" className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
             Data
           </Label>
           <Input
@@ -132,14 +132,14 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="expense-category" className="text-base">
+          <Label htmlFor="expense-category" className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
             Categoria
           </Label>
           <select
             id="expense-category"
             value={category}
             onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 minimal:max-sm:h-11 minimal:max-sm:text-sm h-14 w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-3"
+            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 minimal:max-sm:h-11 minimal:max-sm:text-sm moderno:h-12 moderno:max-sm:h-12 moderno:rounded-[0.75rem] moderno:bg-card moderno:text-base moderno:max-sm:text-base h-14 w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-3"
           >
             {EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -149,7 +149,7 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
           </select>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="expense-amount" className="text-base">
+          <Label htmlFor="expense-amount" className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
             Valor
           </Label>
           <Input
@@ -163,7 +163,7 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="expense-desc" className="text-base">
+          <Label htmlFor="expense-desc" className="moderno:text-sm moderno:font-semibold moderno:text-muted-foreground text-base">
             Descrição (opcional)
           </Label>
           <Input
@@ -206,9 +206,9 @@ function ExpenseRow({ expense }: { expense: Expense }) {
   }
 
   return (
-    <li className="ring-foreground/10 bg-card flex items-center justify-between gap-3 minimal:max-sm:p-3.5 rounded-xl p-4 ring-1">
-      <div className="flex flex-col gap-1">
-        <span className="text-foreground text-lg font-medium">
+    <li className="ring-foreground/10 bg-card minimal:max-sm:p-3.5 moderno:gap-3 moderno:rounded-none moderno:bg-transparent moderno:px-4 moderno:py-2.5 moderno:ring-0 flex items-center justify-between gap-3 rounded-xl p-4 ring-1">
+      <div className="moderno:gap-0 flex flex-col gap-1">
+        <span className="text-foreground moderno:text-[0.9375rem] moderno:font-semibold text-lg font-medium">
           {EXPENSE_CATEGORY_LABELS[expense.category]}
         </span>
         <span className="text-muted-foreground text-sm">
@@ -222,7 +222,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         ) : null}
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-foreground text-lg font-semibold tabular-nums">
+        <span className="text-foreground moderno:text-base font-dados text-lg font-semibold tabular-nums">
           {formatBRL(Number(expense.amount))}
         </span>
         <Button

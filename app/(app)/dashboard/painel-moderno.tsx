@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarRange,
   ChevronRight,
+  LockKeyhole,
   Package,
   Receipt,
   ShoppingCart,
@@ -19,12 +20,19 @@ import {
   formatNomeMes,
   formatTime,
   hojeNaLoja,
+  horaNaLoja,
   toDateInputValue,
 } from "@/lib/dashboard/dates";
 import type { DadosPainelModerno } from "@/lib/dashboard/painel-moderno";
 import { formatBRL } from "@/lib/products/format";
 import { PAYMENT_METHOD_LABELS } from "@/lib/types/sales";
 import { cn } from "@/lib/utils";
+
+/** "Bom dia", "Boa tarde" ou "Boa noite", pelo relógio da loja. */
+function cumprimento(): string {
+  const hora = horaNaLoja();
+  return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+}
 
 const vendas = (n: number) => `${n} ${n === 1 ? "venda" : "vendas"}`;
 
@@ -35,7 +43,7 @@ function quando(iso: string, hoje: string): string {
   return `${rotulo} às ${formatTime(iso)}`;
 }
 
-const TILE = "bg-card ring-border flex flex-col gap-1 rounded-xl p-4 ring-1";
+const TILE = "bg-card ring-border flex flex-col gap-1 rounded-2xl p-4 ring-1";
 
 /** Um número do painel: pergunta, valor e o contexto; o bloco inteiro é um link. */
 function Numero({
@@ -114,7 +122,9 @@ export function PainelModerno({
   return (
     <section className="flex flex-col gap-4 lg:gap-5">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-[2rem]">Olá, {saudacao}!</h1>
+        <h1 className="text-[1.625rem] font-bold tracking-tight lg:text-[2rem]">
+          {cumprimento()}, {saudacao}
+        </h1>
         <p className="text-muted-foreground mt-1 text-sm first-letter:uppercase lg:text-base">
           {dataLonga}
           {dados.caixaAbertoEm ? ` · caixa aberto às ${formatTime(dados.caixaAbertoEm)}` : " · caixa fechado"}
@@ -127,7 +137,10 @@ export function PainelModerno({
           Icone={Calendar}
           rotulo="Faturamento de hoje"
           valor={formatBRL(hoje.total)}
-          sub={vendas(hoje.vendas)}
+          sub={
+            vendas(hoje.vendas) +
+            (hoje.vendas ? ` · ticket médio ${formatBRL(hoje.total / hoje.vendas)}` : "")
+          }
         />
         <Numero
           href="/financeiro?tab=resumo&period=month"
@@ -136,13 +149,23 @@ export function PainelModerno({
           valor={formatBRL(mes.total)}
           sub={`${vendas(mes.vendas)} em ${nomeMes}`}
         />
-        <Numero
-          href="/financeiro?tab=vendas&period=today"
-          Icone={ShoppingCart}
-          rotulo="Vendas hoje"
-          valor={String(hoje.vendas)}
-          sub={hoje.vendas ? `ticket médio ${formatBRL(hoje.total / hoje.vendas)}` : "nenhuma ainda"}
-        />
+        {dados.naGaveta !== null && dados.caixaAbertoEm ? (
+          <Numero
+            href="/caixa/sessao"
+            Icone={Wallet}
+            rotulo="Na gaveta"
+            valor={formatBRL(dados.naGaveta)}
+            sub={`esperado em dinheiro · aberto às ${formatTime(dados.caixaAbertoEm)}`}
+          />
+        ) : (
+          <Numero
+            href="/caixa/sessao"
+            Icone={LockKeyhole}
+            rotulo="Caixa fechado"
+            valor="—"
+            sub="abra na frente de caixa"
+          />
+        )}
         <Numero
           href="/estoque?low=1"
           Icone={AlertTriangle}
@@ -196,13 +219,14 @@ export function PainelModerno({
         <h2 id="atalhos-titulo" className="text-lg font-semibold">
           Atalhos rápidos
         </h2>
-        <ul className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul className="grid auto-rows-fr grid-cols-4 gap-2 lg:gap-3">
           {ATALHOS.map(({ href, rotulo, Icone, destaque }) => (
             <li key={href}>
               <Link
                 href={href}
+                // Celular: ícone em cima do nome, centrado; computador: em linha.
                 className={cn(
-                  "flex h-full min-h-16 items-center gap-3 rounded-xl px-4 py-3 text-base font-semibold transition-colors",
+                  "flex h-full min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-[0.875rem] px-1.5 py-2.5 text-center text-[0.8125rem] leading-tight font-semibold transition-colors lg:min-h-[3.75rem] lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-left lg:text-[0.90625rem]",
                   destaque
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "bg-card ring-border hover:bg-muted ring-1",
@@ -210,7 +234,7 @@ export function PainelModerno({
               >
                 <Icone
                   aria-hidden="true"
-                  className={cn("size-5 shrink-0", destaque ? undefined : "text-primary")}
+                  className={cn("size-6 shrink-0", destaque ? undefined : "text-primary")}
                 />
                 {rotulo}
               </Link>

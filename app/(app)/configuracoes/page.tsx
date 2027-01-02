@@ -1,7 +1,11 @@
-import { Blocks, Sliders, User } from "lucide-react";
+import { Blocks, ChevronRight, Sliders, User } from "lucide-react";
 import Link from "next/link";
 
+import { m } from "@/components/app/moderno/estilos";
+import { Cabecalho } from "@/components/app/moderno/pecas";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Configurações" };
 
@@ -28,7 +32,33 @@ const OPCOES = [
   },
 ] as const;
 
-export default function ConfiguracoesPage() {
+export default async function ConfiguracoesPage() {
+  // Moderno: as opções numa lista só (ícone, nome, o que tem lá dentro),
+  // como o menu "Mais" do protótipo.
+  if ((await getUiModeFromCookie()) === "moderno") {
+    return (
+      <section className="flex flex-col gap-3.5">
+        <Cabecalho titulo="Configurações" sub="Preferências, conta e as pontes com o FiadoApp." />
+        <ul className={m.lista}>
+          {OPCOES.map(({ href, titulo, descricao, Icon }) => (
+            <li key={href}>
+              <Link href={href} className={cn(m.item, m.itemAcao, "min-h-[4.25rem] gap-3.5")}>
+                <span className="bg-marca-fundo text-marca-texto inline-flex size-10 shrink-0 items-center justify-center rounded-[0.75rem]">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className={m.itemTitulo}>{titulo}</span>
+                  <span className={m.itemSub}>{descricao}</span>
+                </span>
+                <ChevronRight aria-hidden="true" className="text-muted-foreground size-5 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
   return (
     <section className="minimal:max-sm:gap-4 flex flex-col gap-6">
       <header>

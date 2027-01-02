@@ -36,10 +36,13 @@ import type { Product, ProductTag, SaleItemInput } from "@/lib/types/db";
 import { cn } from "@/lib/utils";
 
 import { FiadoappBadge } from "@/components/app/fiadoapp-badge";
+import { m } from "@/components/app/moderno/estilos";
+import { Cabecalho } from "@/components/app/moderno/pecas";
 import loaderStyles from "@/components/app/gaveta-loader.module.css";
 import { BarcodeCameraButton } from "@/components/app/barcode-camera-button";
 
 import { criarTag } from "../produtos/actions";
+import { Desconto, FormasDePagamento, ItensDaVenda } from "./caixa-moderno";
 import { ProdutoNaoEncontrado } from "./produto-nao-encontrado";
 import {
   isDesktop,
@@ -104,11 +107,18 @@ export function PosClient({
   fees,
   fiadoPdvAtivo = false,
   tags,
+  moderno,
 }: {
   fees: PaymentFees;
   fiadoPdvAtivo?: boolean;
   /** Categorias já criadas — o cadastro no caixa nasce com elas. */
   tags: ProductTag[];
+  /**
+   * Modo Moderno: a mesma venda, com o desenho do protótipo aprovado
+   * (cabeçalho com as ações do caixa, pagamento em botões, total fixo no
+   * rodapé do celular). Sem ele, a tela é a de sempre.
+   */
+  moderno?: { sub: string; acoes: React.ReactNode };
 }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Product[]>([]);
@@ -124,6 +134,8 @@ export function PosClient({
    * ver `produto-nao-encontrado.tsx`.
    */
   const [naoEncontrado, setNaoEncontrado] = useState<string | null>(null);
+  // "Item avulso" pedido direto (botão do Moderno), sem busca antes.
+  const [avulsoDireto, setAvulsoDireto] = useState(false);
   const [paymentMethod, setPaymentMethod] =
     useState<PosPaymentMethod>("dinheiro");
   const [installments, setInstallments] = useState<number>(2);
@@ -229,6 +241,7 @@ export function PosClient({
 
   function clearManual() {
     setNaoEncontrado(null);
+    setAvulsoDireto(false);
   }
 
   function addProductToCart(product: Product) {
@@ -500,6 +513,496 @@ export function PosClient({
         setFeedback({ kind: "error", message: result.error });
       }
     });
+  }
+
+  // Convite de impressão depois da venda (os dois desenhos usam o mesmo).
+  const printPrompt = (
+      <div
+        ref={printPromptRef}
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="print-prompt-title"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") closePrintPrompt();
+        }}
+      >
+        <div className="bg-card ring-foreground/10 flex w-full max-w-md flex-col gap-5 rounded-2xl p-6 ring-1">
+          <div className="flex flex-col gap-2">
+            <h2
+              id="print-prompt-title"
+              className="minimal:max-sm:text-lg text-2xl font-semibold tracking-tight"
+            >
+              {celular
+                ? "Comprovante para o cliente?"
+                : "Imprimir comprovante?"}
+            </h2>
+            <p className="minimal:max-sm:text-sm text-muted-foreground text-base">
+              {celular
+                ? "Gera o comprovante da venda e abre o compartilhamento do aparelho."
+                : "Abre o comprovante da venda para impressão. Você pode ajustar o formato em Preferências."}
+            </p>
+          </div>
+          {celular ? (
+            // Celular: escolha do formato aqui mesmo; o arquivo é gerado e
+            // compartilhado direto, sem aba de preview (padrão FiadoApp).
+            <div className="flex flex-col gap-2">
+              <Button
+                data-print-yes
+                type="button"
+                onClick={() => emitirDoCaixa("pdf")}
+                className="minimal:max-sm:h-11 minimal:max-sm:text-sm moderno:max-sm:h-12 h-14 justify-start gap-3 px-5 text-lg font-medium"
+              >
+                <FileText aria-hidden="true" className="size-5" />
+                PDF
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => emitirDoCaixa("imagem")}
+                className="minimal:max-sm:h-11 minimal:max-sm:text-sm moderno:max-sm:h-12 h-14 justify-start gap-3 px-5 text-lg font-medium"
+              >
+                <ImageIcon aria-hidden="true" className="size-5" />
+                Imagem (foto para enviar)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closePrintPrompt}
+                className="minimal:max-sm:h-10 minimal:max-sm:text-sm moderno:max-sm:h-11 h-12 px-5 text-base"
+              >
+                Não gerar
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closePrintPrompt}
+                className="h-14 px-8 text-lg"
+              >
+                Não
+              </Button>
+              <Button
+                data-print-yes
+                type="button"
+                onClick={confirmPrint}
+                className="h-14 px-8 text-lg font-semibold"
+              >
+                Sim, imprimir
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+  );
+
+  function mudarForma(next: PosPaymentMethod) {
+    setPaymentMethod(next);
+    if (next !== "dinheiro") setPaidDigits("");
+    if (next !== "fiado") setFiadoCliente(null);
+  }
+
+  const podeRegistrar = !(
+    isRegistering ||
+    cart.length === 0 ||
+    !enoughCash ||
+    (isFiado && !fiadoCliente)
+  );
+  const rotuloRegistrar = isRegistering
+    ? "Registrando…"
+    : isFiado
+      ? "Registrar a prazo"
+      : "Registrar venda";
+
+  if (moderno) {
+    return (
+      <div
+        ref={posRef}
+        className={cn(
+          "flex flex-col gap-3",
+          isFullscreen && "bg-background fixed inset-0 z-50 overflow-y-auto p-4 lg:p-6",
+        )}
+      >
+        <Cabecalho
+          titulo="Frente de caixa"
+          sub={moderno.sub}
+          acoes={
+            <>
+              {/* No celular as ações viram só ícone (o nome fica para o leitor de tela). */}
+              <div className="contents max-sm:[&>a]:size-11 max-sm:[&>a]:px-0 max-sm:[&>a>span]:sr-only">
+                {moderno.acoes}
+              </div>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-pressed={isFullscreen}
+                aria-label={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                title="Atalho: Alt + Shift + F"
+                className={m.botaoIcone}
+              >
+                {isFullscreen ? (
+                  <Minimize2 aria-hidden="true" />
+                ) : (
+                  <Maximize2 aria-hidden="true" />
+                )}
+              </button>
+            </>
+          }
+        />
+
+        {feedback ? (
+          <div
+            role={feedback.kind === "error" ? "alert" : "status"}
+            className={cn(
+              "flex items-center gap-2 rounded-[0.75rem] px-4 py-3 text-[0.9375rem] font-semibold ring-1 ring-inset",
+              feedback.kind === "success"
+                ? "bg-tom-ok-fundo text-tom-ok ring-tom-ok-linha"
+                : "bg-tom-perigo-fundo text-tom-perigo ring-tom-perigo-linha",
+            )}
+          >
+            {feedback.kind === "success" ? (
+              <CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />
+            ) : (
+              <AlertCircle aria-hidden="true" className="size-5 shrink-0" />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start">
+          <div className="flex flex-col gap-3">
+            <section aria-labelledby="add-item-heading" className={m.bloco}>
+              <h2 id="add-item-heading" className="sr-only">
+                Adicionar item
+              </h2>
+              <label htmlFor="pos-query" className={m.rotulo}>
+                Bipe o código ou digite o nome
+              </label>
+              {/* O foco aparece na moldura do campo; o contorno global desenharia um segundo retângulo dentro dela. */}
+              <div className="ring-primary bg-card mt-1.5 flex min-h-[3.25rem] items-center gap-2.5 rounded-[0.75rem] pr-1 pl-3.5 ring-2 ring-inset focus-within:ring-[3px]">
+                <ScanBarcode aria-hidden="true" className="text-muted-foreground size-5 shrink-0" />
+                <input
+                  ref={inputRef}
+                  id="pos-query"
+                  type="text"
+                  autoComplete="off"
+                  inputMode="text"
+                  enterKeyHint="done"
+                  value={query}
+                  onChange={(e) => handleQueryChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleSubmitQuery();
+                    }
+                  }}
+                  style={{ outline: "none" }}
+                  className="placeholder:text-muted-foreground h-12 min-w-0 flex-1 bg-transparent text-base"
+                  placeholder="Ex.: 7891234567890 ou café"
+                  aria-describedby="pos-query-hint"
+                  disabled={isRegistering}
+                />
+                <BarcodeCameraButton
+                  variante="icone"
+                  rotulo="Ler o código com a câmera"
+                  onDetect={handleScannerDetect}
+                  aoFechar={refocus}
+                  className="size-11 rounded-[0.625rem] border-0 bg-transparent shadow-none"
+                />
+              </div>
+              <p id="pos-query-hint" className="text-muted-foreground mt-1.5 text-[0.8125rem]">
+                O leitor USB envia o código e aperta Enter sozinho.
+              </p>
+              {isSearching && naoEncontrado === null ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-muted-foreground mt-1 flex items-center text-sm"
+                >
+                  <span aria-hidden="true" className={loaderStyles.dots}>
+                    Buscando produto<span>.</span>
+                    <span>.</span>
+                    <span>.</span>
+                  </span>
+                  <span className="sr-only">Buscando produto…</span>
+                </p>
+              ) : null}
+
+              {suggestions.length > 0 && naoEncontrado === null ? (
+                <ul
+                  role="listbox"
+                  aria-label="Sugestões de produtos"
+                  className="ring-border divide-border mt-2 flex flex-col divide-y overflow-hidden rounded-[0.75rem] ring-1"
+                >
+                  {suggestions.map((p, i) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => addProductToCart(p)}
+                        className={cn(
+                          "hover:bg-muted focus-visible:bg-muted grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 px-3.5 py-2 text-left outline-none",
+                          i === 0 ? "bg-marca-fundo" : "bg-card",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-semibold wrap-anywhere">{p.name}</span>
+                          <span className="text-muted-foreground block text-[0.8125rem]">
+                            {p.track_stock && p.stock_quantity !== null ? (
+                              p.stock_quantity <= 5 ? (
+                                <span className="text-tom-aviso font-bold">
+                                  {p.stock_quantity} em estoque
+                                </span>
+                              ) : (
+                                `${p.stock_quantity} em estoque`
+                              )
+                            ) : (
+                              "sob demanda"
+                            )}
+                          </span>
+                        </span>
+                        <span className="font-dados text-right font-semibold tabular-nums">
+                          {formatBRL(p.price)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {naoEncontrado !== null ? (
+                <div className="mt-3">
+                  <ProdutoNaoEncontrado
+                    key={avulsoDireto ? "avulso" : naoEncontrado}
+                    termo={naoEncontrado}
+                    modoInicial={avulsoDireto ? "avulso" : "cadastrar"}
+                    tags={tagsDisponiveis}
+                    desabilitado={isRegistering}
+                    aoCadastrar={adicionarCadastrado}
+                    aoVenderAvulso={adicionarAvulso}
+                    aoCancelar={() => {
+                      clearManual();
+                      refocus();
+                    }}
+                    aoCriarCategoria={criarCategoria}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={cn(m.botaoDiscreto, "mt-1.5 -ml-2.5")}
+                  onClick={() => {
+                    setAvulsoDireto(true);
+                    setNaoEncontrado("");
+                  }}
+                  disabled={isRegistering}
+                >
+                  <Plus aria-hidden="true" />
+                  Item avulso
+                </button>
+              )}
+            </section>
+
+            <section aria-labelledby="payment-heading" className={m.bloco}>
+              <h2 id="payment-heading" className={cn(m.secao, "mb-2.5")}>
+                Como o cliente vai pagar?
+              </h2>
+              <FormasDePagamento
+                valor={paymentMethod}
+                aoMudar={mudarForma}
+                fiadoPdvAtivo={fiadoPdvAtivo}
+                desabilitado={isRegistering}
+              />
+              {isCash ? (
+                <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1.5">
+                  <div className="flex min-w-0 flex-[1_1_9rem] flex-col gap-1.5">
+                    <label htmlFor="paid-amount" className={m.rotulo}>
+                      Valor recebido
+                    </label>
+                    <input
+                      id="paid-amount"
+                      type="text"
+                      inputMode="numeric"
+                      value={paidDigits === "" ? "" : digitsToBRL(paidDigits)}
+                      onChange={(e) => setPaidDigits(sanitizeDigits(e.target.value))}
+                      placeholder="R$ 0,00"
+                      className={m.campo}
+                    />
+                  </div>
+                  <p className="min-h-12 content-center text-[0.9375rem]" aria-live="polite">
+                    {showChange ? (
+                      changeAmount >= 0 ? (
+                        <>
+                          Troco{" "}
+                          <strong className="font-dados text-lg tabular-nums">
+                            {formatBRL(changeAmount)}
+                          </strong>
+                        </>
+                      ) : (
+                        <>
+                          Faltam{" "}
+                          <strong className="font-dados text-tom-perigo text-lg tabular-nums">
+                            {formatBRL(Math.abs(changeAmount))}
+                          </strong>
+                        </>
+                      )
+                    ) : (
+                      <span className="text-muted-foreground">Digite quanto o cliente entregou</span>
+                    )}
+                  </p>
+                </div>
+              ) : null}
+              {isInstallment ? (
+                <div className="mt-3 flex flex-col gap-1.5">
+                  <label htmlFor="installments" className={m.rotulo}>
+                    Em quantas vezes
+                  </label>
+                  <select
+                    id="installments"
+                    value={installments}
+                    onChange={(e) => setInstallments(Number(e.target.value))}
+                    className={m.campo}
+                  >
+                    {INSTALLMENT_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        {cart.length > 0
+                          ? `${n}x de ${formatBRL(Math.round((total / n) * 100) / 100)}`
+                          : `${n}x`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {isFiado ? (
+                <div className="ring-border mt-3 flex flex-col gap-2.5 rounded-[0.75rem] p-3 ring-1 ring-inset">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={m.rotulo}>Cliente da venda a prazo</span>
+                    <FiadoappBadge />
+                  </div>
+                  <FiadoClienteCombobox
+                    value={fiadoCliente}
+                    onChange={setFiadoCliente}
+                    disabled={isRegistering}
+                  />
+                  <p className="text-muted-foreground text-[0.8125rem]">
+                    A venda entra como fiado a receber no FiadoApp. Vencimento em 30 dias; o
+                    dinheiro só conta no financeiro quando for pago lá.
+                  </p>
+                </div>
+              ) : null}
+              {feeAmount > 0 && cart.length > 0 ? (
+                <p className="text-muted-foreground mt-3 text-[0.8125rem]">
+                  Taxa estimada{" "}
+                  <strong className="text-foreground font-semibold tabular-nums">
+                    {formatBRL(feeAmount)}
+                  </strong>{" "}
+                  · fica com você{" "}
+                  <strong className="text-foreground font-semibold tabular-nums">
+                    {formatBRL(netAmount)}
+                  </strong>
+                </p>
+              ) : null}
+            </section>
+          </div>
+
+          <div className="flex flex-col gap-3 lg:sticky lg:top-[5.25rem]">
+            <ItensDaVenda
+              itens={cart}
+              aoMudarQuantidade={updateQuantity}
+              aoDigitarQuantidade={setQuantity}
+              aoRemover={removeItem}
+            />
+
+            {/* Computador: o total num cartão da cor da marca, sempre à vista ao lado dos itens. */}
+            <section
+              aria-labelledby="total-heading"
+              className="bg-primary text-primary-foreground flex flex-col rounded-2xl p-4 max-lg:hidden"
+            >
+              <dl className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm">
+                <dt>Subtotal</dt>
+                <dd className="text-right tabular-nums">{formatBRL(subtotal)}</dd>
+                <dt>Desconto</dt>
+                <dd className="text-right">
+                  <Desconto
+                    id="discount-amount"
+                    digitos={discountDigits}
+                    desconto={discount}
+                    aoMudar={setDiscountDigits}
+                    desabilitado={cart.length === 0}
+                    claro
+                  />
+                </dd>
+              </dl>
+              <div className="mt-2 mb-3 flex items-baseline justify-between gap-3">
+                <p id="total-heading" className="text-[0.9375rem]">
+                  Total da venda
+                </p>
+                <p
+                  className="font-dados text-[2.75rem] leading-[1.1] font-bold tracking-tight tabular-nums"
+                  aria-live="polite"
+                >
+                  {formatBRL(total)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRegister}
+                disabled={!podeRegistrar}
+                aria-busy={isRegistering}
+                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 min-h-[3.25rem] w-full rounded-[0.75rem] px-5 text-base font-bold disabled:opacity-55"
+              >
+                {rotuloRegistrar}
+              </button>
+            </section>
+          </div>
+        </div>
+
+        {/* Celular e tablet: o total fica preso no rodapé, acima da barra de baixo. */}
+        <div aria-hidden="true" className="h-36 lg:hidden" />
+        <section
+          aria-label="Total da venda"
+          className={cn(
+            "bg-card ring-border fixed inset-x-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-t-2xl px-4 pt-2.5 pb-3 shadow-[0_-8px_24px_rgb(16_24_40/0.08)] ring-1 lg:hidden",
+            isFullscreen ? "bottom-0" : "bottom-0 max-sm:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]",
+          )}
+        >
+          <p className="text-muted-foreground col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.8125rem]">
+            <span>
+              Subtotal <span className="tabular-nums">{formatBRL(subtotal)}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              Desconto
+              <Desconto
+                id="discount-amount-celular"
+                digitos={discountDigits}
+                desconto={discount}
+                aoMudar={setDiscountDigits}
+                desabilitado={cart.length === 0}
+              />
+            </span>
+          </p>
+          <p className="flex flex-col">
+            <span className="text-muted-foreground text-[0.8125rem]">Total da venda</span>
+            <strong className="font-dados text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums">
+              {formatBRL(total)}
+            </strong>
+          </p>
+          <button
+            type="button"
+            onClick={handleRegister}
+            disabled={!podeRegistrar}
+            aria-busy={isRegistering}
+            className={cn(m.botaoPrincipal, "min-h-[3.25rem] px-5 text-base")}
+          >
+            {rotuloRegistrar}
+          </button>
+        </section>
+
+        {printSaleId ? printPrompt : null}
+        {emissorNode}
+      </div>
+    );
   }
 
   return (
@@ -1002,87 +1505,7 @@ export function PosClient({
         </div>
       </div>
 
-      {printSaleId ? (
-        <div
-          ref={printPromptRef}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="print-prompt-title"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") closePrintPrompt();
-          }}
-        >
-          <div className="bg-card ring-foreground/10 flex w-full max-w-md flex-col gap-5 rounded-2xl p-6 ring-1">
-            <div className="flex flex-col gap-2">
-              <h2
-                id="print-prompt-title"
-                className="minimal:max-sm:text-lg text-2xl font-semibold tracking-tight"
-              >
-                {celular
-                  ? "Comprovante para o cliente?"
-                  : "Imprimir comprovante?"}
-              </h2>
-              <p className="minimal:max-sm:text-sm text-muted-foreground text-base">
-                {celular
-                  ? "Gera o comprovante da venda e abre o compartilhamento do aparelho."
-                  : "Abre o comprovante da venda para impressão. Você pode ajustar o formato em Preferências."}
-              </p>
-            </div>
-            {celular ? (
-              // Celular: escolha do formato aqui mesmo; o arquivo é gerado e
-              // compartilhado direto, sem aba de preview (padrão FiadoApp).
-              <div className="flex flex-col gap-2">
-                <Button
-                  data-print-yes
-                  type="button"
-                  onClick={() => emitirDoCaixa("pdf")}
-                  className="minimal:max-sm:h-11 minimal:max-sm:text-sm h-14 justify-start gap-3 px-5 text-lg font-medium"
-                >
-                  <FileText aria-hidden="true" className="size-5" />
-                  PDF
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => emitirDoCaixa("imagem")}
-                  className="minimal:max-sm:h-11 minimal:max-sm:text-sm h-14 justify-start gap-3 px-5 text-lg font-medium"
-                >
-                  <ImageIcon aria-hidden="true" className="size-5" />
-                  Imagem (foto para enviar)
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closePrintPrompt}
-                  className="minimal:max-sm:h-10 minimal:max-sm:text-sm h-12 px-5 text-base"
-                >
-                  Não gerar
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closePrintPrompt}
-                  className="h-14 px-8 text-lg"
-                >
-                  Não
-                </Button>
-                <Button
-                  data-print-yes
-                  type="button"
-                  onClick={confirmPrint}
-                  className="h-14 px-8 text-lg font-semibold"
-                >
-                  Sim, imprimir
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
+      {printSaleId ? printPrompt : null}
 
       {emissorNode}
     </div>

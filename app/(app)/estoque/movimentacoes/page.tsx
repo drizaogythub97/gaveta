@@ -1,5 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, History } from "lucide-react";
 import { LinkAcao } from "@/components/app/link-acao";
+import { m as estilo } from "@/components/app/moderno/estilos";
+import { Cabecalho, Vazio } from "@/components/app/moderno/pecas";
 
 import { FiltroChips } from "@/components/app/filtro-chips";
 import { Paginacao } from "@/components/app/paginacao";
@@ -13,6 +15,9 @@ import {
   type StockMovementType,
 } from "@/lib/types/stock";
 import { cn } from "@/lib/utils";
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
+
+import { AbasDoEstoque } from "../abas-do-estoque";
 
 export const metadata = {
   title: "Movimentação de estoque",
@@ -107,6 +112,53 @@ export default async function StockMovementsPage({
     movements = (pagina ?? []) as unknown as StockMovementRow[];
   }
 
+  if ((await getUiModeFromCookie()) === "moderno") {
+    return (
+      <section className="flex flex-col gap-3.5">
+        <Cabecalho
+          titulo="Estoque"
+          sub="Entradas e saídas dos produtos, da mais recente à mais antiga."
+        />
+        <AbasDoEstoque atual="/estoque/movimentacoes" />
+        <FiltroChips
+          param="type"
+          rotulo="Filtrar por tipo"
+          atual={activeType}
+          valorPadrao="todos"
+          opcoes={FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+        />
+        {error ? (
+          <p className="text-destructive text-base" role="alert">
+            Não foi possível carregar as movimentações.
+          </p>
+        ) : movements.length === 0 ? (
+          <div className={estilo.bloco}>
+            <Vazio Icone={History}>
+              Nenhuma movimentação registrada ainda. Vendas, estornos e entradas de estoque
+              aparecem aqui.
+            </Vazio>
+          </div>
+        ) : (
+          <RegiaoEmEspera>
+            <ul className={estilo.lista}>
+              {movements.map((mov) => (
+                <MovementRow key={mov.id} movement={mov} moderno />
+              ))}
+            </ul>
+            <Paginacao
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              total={total}
+              singular="movimentação"
+              plural="movimentações"
+              rotulo="Páginas da movimentação de estoque"
+            />
+          </RegiaoEmEspera>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="minimal:max-sm:gap-4 flex flex-col gap-6">
       <header className="flex flex-col gap-3">
@@ -167,9 +219,34 @@ export default async function StockMovementsPage({
   );
 }
 
-function MovementRow({ movement }: { movement: StockMovementRow }) {
+function MovementRow({
+  movement,
+  moderno = false,
+}: {
+  movement: StockMovementRow;
+  moderno?: boolean;
+}) {
   const incoming = movement.quantity >= 0;
   const sign = incoming ? "+" : "−";
+  if (moderno) {
+    return (
+      <li className={estilo.item}>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className={estilo.itemTitulo}>{movement.products?.name ?? "Produto removido"}</span>
+          <span className={estilo.itemSub}>
+            {STOCK_MOVEMENT_LABELS[movement.type]} · {formatDateTime(movement.created_at)}
+          </span>
+        </div>
+        <span
+          className={cn(estilo.valor, "text-base", incoming ? "text-tom-ok" : "text-tom-perigo")}
+          aria-label={`${incoming ? "Entrada" : "Saída"} de ${formatQuantity(Math.abs(movement.quantity))}`}
+        >
+          {sign}
+          {formatQuantity(Math.abs(movement.quantity))}
+        </span>
+      </li>
+    );
+  }
   return (
     <li className="ring-foreground/10 bg-card minimal:max-sm:p-3.5 flex items-center justify-between gap-3 rounded-xl p-4 ring-1">
       <div className="flex flex-col gap-1">

@@ -100,7 +100,9 @@ export function BuscaNome({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={campoId} className="text-base">
+      {/* Moderno: só a lupa e o texto de exemplo, como no protótipo; o nome
+          do campo continua para o leitor de tela. */}
+      <Label htmlFor={campoId} className="moderno:sr-only text-base">
         {rotulo}
       </Label>
       <div className="flex items-center gap-2">
@@ -148,7 +150,7 @@ export function BuscaNome({
         ) : null}
       </div>
       {dica ? (
-        <p id={dicaId} className="text-muted-foreground text-sm">
+        <p id={dicaId} className="moderno:sr-only text-muted-foreground text-sm">
           {dica}
         </p>
       ) : null}

@@ -15,6 +15,7 @@ import { AppSwitcher } from "@/components/app/app-switcher";
 import { BottomNav } from "@/components/app/bottom-nav";
 import { BuscarTudo } from "@/components/app/moderno/buscar-tudo";
 import { AcaoPrincipal, MenuLateral } from "@/components/app/moderno/menu-lateral";
+import { TrocaDeApp } from "@/components/app/moderno/troca-de-app";
 import { LogoutButton } from "@/components/app/logout-button";
 import { ModoChooser } from "@/components/app/modo-chooser";
 import { PersonalizationTip } from "@/components/app/personalization-tip";
@@ -24,6 +25,21 @@ import { createClient, obterUsuario } from "@/lib/supabase/server";
 import { parseTheme } from "@/lib/theme/theme";
 import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 import { cn } from "@/lib/utils";
+
+/**
+ * Nome da loja com o nome do app embaixo ("Mercadinho da Vila / Gaveta"),
+ * como no protótipo do Moderno. Sem nome próprio, só "Gaveta".
+ */
+function MarcaEmDuasLinhas({ nome, personalizada }: { nome: string; personalizada: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-col leading-tight">
+      <strong className="truncate text-[0.9375rem] font-bold">{nome}</strong>
+      {personalizada ? (
+        <span className="text-muted-foreground text-[0.8125rem]">Gaveta</span>
+      ) : null}
+    </span>
+  );
+}
 
 /** Logo da loja (a personalizada, ou a do Gaveta: colorida no claro, branca no escuro). */
 function LogoDaLoja({
@@ -117,14 +133,14 @@ export default async function AppLayout({
         <aside className="bg-card border-border sticky top-0 hidden h-screen flex-col gap-5 border-r p-4 lg:flex print:hidden">
           <Link
             href="/dashboard"
-            className="text-foreground flex items-center gap-3 px-2 py-1 text-lg font-semibold tracking-tight"
+            className="text-foreground flex items-center gap-3 px-1.5 py-1"
           >
             <LogoDaLoja logoUrl={logoUrl} />
-            <span className="truncate">{brandName}</span>
+            <MarcaEmDuasLinhas nome={brandName} personalizada={Boolean(customName)} />
           </Link>
           <MenuLateral />
           <div className="mt-auto flex flex-col gap-3">
-            {mostrarSwitcher ? <AppSwitcher /> : null}
+            {mostrarSwitcher ? <TrocaDeApp /> : null}
             <p
               className="text-muted-foreground truncate px-2 text-sm"
               aria-label="Usuário conectado"
@@ -139,13 +155,18 @@ export default async function AppLayout({
             <div className="flex h-14 items-center gap-3 px-4 sm:h-16 lg:px-8">
               <Link
                 href="/dashboard"
-                className="text-foreground flex min-w-0 flex-1 items-center gap-2.5 text-lg font-semibold tracking-tight lg:hidden"
+                className="text-foreground flex min-w-0 flex-1 items-center gap-2.5 lg:hidden"
               >
                 <LogoDaLoja logoUrl={logoUrl} pequena />
-                <span className="truncate">{brandName}</span>
+                <MarcaEmDuasLinhas nome={brandName} personalizada={Boolean(customName)} />
               </Link>
               <div className="hidden flex-1 lg:block" />
               <BuscarTudo />
+              {mostrarSwitcher ? (
+                <span className="sm:hidden">
+                  <TrocaDeApp compacto />
+                </span>
+              ) : null}
               <AcaoPrincipal />
               <div className="hidden items-center gap-2 sm:flex lg:hidden">
                 {mostrarSwitcher ? <AppSwitcher /> : null}

@@ -43,8 +43,9 @@ export function ProdutoNaoEncontrado({
   aoVenderAvulso,
   aoCancelar,
   aoCriarCategoria,
+  modoInicial = "cadastrar",
 }: {
-  /** O que a pessoa digitou ou bipou e não achou. */
+  /** O que a pessoa digitou ou bipou e não achou ("" = item avulso pedido direto). */
   termo: string;
   /** Categorias já criadas — o produto novo pode nascer com elas. */
   tags: ProductTag[];
@@ -56,13 +57,15 @@ export function ProdutoNaoEncontrado({
   aoCriarCategoria: (
     nome: string,
   ) => Promise<{ tag?: ProductTag; error?: string }>;
+  /** Por onde começar. O botão "Item avulso" do modo Moderno abre direto no avulso. */
+  modoInicial?: "cadastrar" | "avulso";
 }) {
   // Termo que parece código de barras já entra no campo do código, e o nome
   // fica em branco para a pessoa escrever — foi assim que a entrada por nota
   // resolveu o mesmo problema.
   const pareceCodigo = /^\d{8,14}$/.test(termo);
 
-  const [modo, setModo] = useState<"cadastrar" | "avulso">("cadastrar");
+  const [modo, setModo] = useState<"cadastrar" | "avulso">(modoInicial);
   const [nome, setNome] = useState(pareceCodigo ? "" : termo);
   const [codigo, setCodigo] = useState(pareceCodigo ? termo : "");
   const [precoDigits, setPrecoDigits] = useState("");
@@ -153,10 +156,14 @@ export function ProdutoNaoEncontrado({
 
   return (
     <div className="border-border flex flex-col gap-3 rounded-lg border border-dashed p-4">
-      <p className="text-base">
-        Nenhum produto encontrado para{" "}
-        <strong className="font-medium">&ldquo;{termo}&rdquo;</strong>.
-      </p>
+      {termo === "" ? (
+        <p className="text-base">Item que não está cadastrado.</p>
+      ) : (
+        <p className="text-base">
+          Nenhum produto encontrado para{" "}
+          <strong className="font-medium">&ldquo;{termo}&rdquo;</strong>.
+        </p>
+      )}
 
       {/* A escolha fica explícita, e o cadastro é o caminho de frente. */}
       <div

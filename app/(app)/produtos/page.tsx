@@ -14,7 +14,10 @@ import { createClient } from "@/lib/supabase/server";
 import type { Product, ProductTag, ProductWithTags } from "@/lib/types/db";
 import { cn } from "@/lib/utils";
 
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
+
 import { deleteProduct } from "./actions";
+import { ProdutosModerno } from "./produtos-moderno";
 
 export const metadata = {
   title: "Produtos",
@@ -174,6 +177,24 @@ export default async function ProductsPage({
       : salvo === "editado"
         ? `Produto ${nomeSalvo ? `“${nomeSalvo}” ` : ""}atualizado.`
         : null;
+
+  if ((await getUiModeFromCookie()) === "moderno") {
+    return (
+      <ProdutosModerno
+        products={products}
+        tags={tags}
+        tagsAtuais={tagsAtuais}
+        termo={termo}
+        totalProdutos={totalProdutos}
+        totalPaginas={totalPaginas}
+        paginaAtual={paginaAtual}
+        saoParecidos={saoParecidos}
+        semNenhumProduto={semNenhumProduto}
+        confirmacao={confirmacao}
+        erro={Boolean(error)}
+      />
+    );
+  }
 
   return (
     <section className="minimal:max-sm:gap-4 flex flex-col gap-6">

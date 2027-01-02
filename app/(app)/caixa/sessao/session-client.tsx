@@ -294,8 +294,8 @@ function OpenSessionPanel({
           <Stat label="Suprimentos" value={formatBRL(suprimentos)} />
           <Stat label="Sangrias" value={formatBRL(sangrias)} />
         </div>
-        <div className="bg-primary text-primary-foreground flex items-center justify-between rounded-lg p-4">
-          <span className="text-base opacity-90">Esperado em caixa agora</span>
+        <div className="bg-primary text-primary-foreground moderno:rounded-[0.75rem] moderno:bg-marca-fundo moderno:text-marca-texto moderno:ring-1 moderno:ring-inset moderno:ring-marca-linha flex items-center justify-between rounded-lg p-4">
+          <span className="moderno:opacity-100 moderno:font-semibold text-base opacity-90">Esperado em caixa agora</span>
           <span className="text-3xl font-bold tabular-nums" aria-live="polite">
             {formatBRL(expected)}
           </span>
