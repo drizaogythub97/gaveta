@@ -922,7 +922,13 @@ deploy quebrado de 18/11, passa na produção e no `next dev`.
 primeiro. Os service workers não guardam página, então o PWA pegou o
 conserto na hora.
 
-## Modo Moderno — painel em blocos (2027-01-01) ⏳ PR #66 + fiadoapp-v2#37, aguardando o dono
+## Modo Moderno — painel em blocos (2027-01-01) ✅ mesclado em 02/01/2027 (gaveta#66 `1d44eef`, fiadoapp-v2#37 `d0a8334`)
+
+> **O que ainda falta adequar** (diálogos de comprovante e espelho, telas que
+> só herdaram as peças, detalhes do protótipo) e o **CSS antigo publicado na
+> produção do FiadoApp** estão no `docs/15-MODERNO-PENDENCIAS.md`, com a
+> ordem sugerida. Produção do Gaveta conferida em 02/01: os 20 testes do
+> Moderno e a guarda da CSP passam contra gaveta-erp.vercel.app.
 
 Pedido do dono depois de ver os protótipos de layout: dos três conceitos,
 ficou o **Painel em Blocos**, como uma **terceira opção** de modo de exibição
