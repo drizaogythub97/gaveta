@@ -1,11 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
-// Mesmo valor de lib/ui-mode/cookie.ts — que não pode ser importado aqui
-// (puxa next/headers). Mesmo padrão do cookie de tema.
-type UiMode = "simples" | "minimalista";
-const UI_MODE_COOKIE = "gaveta_ui_mode";
+import { gravarModoNoNavegador, type UiMode } from "@/lib/ui-mode/modos";
 
 /**
  * Tela de escolha do modo de exibição do celular. Aparece UMA vez por
@@ -31,11 +29,13 @@ export function ModoChooser() {
     () => false,
   );
   const [escolhido, setEscolhido] = useState(false);
+  const router = useRouter();
 
   function escolher(modo: UiMode) {
-    document.cookie = `${UI_MODE_COOKIE}=${modo}; path=/; max-age=31536000; samesite=lax`;
-    document.documentElement.setAttribute("data-ui-mode", modo);
+    gravarModoNoNavegador(modo);
     setEscolhido(true);
+    // O Moderno troca o painel e a casca, que vêm do servidor.
+    if (modo === "moderno") router.refresh();
   }
 
   if (!isMobile || escolhido) return null;
@@ -90,6 +90,21 @@ export function ModoChooser() {
           </span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => escolher("moderno")}
+          className="ring-foreground/15 bg-card hover:ring-primary focus-visible:ring-primary flex items-start gap-4 rounded-2xl p-5 text-left ring-1 transition-shadow focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <PreviewModerno />
+          <span className="flex flex-1 flex-col gap-1">
+            <span className="text-lg font-semibold">Moderno</span>
+            <span className="text-muted-foreground text-base">
+              Painel em blocos com gráfico do faturamento e uma busca só para
+              achar produto e tela.
+            </span>
+          </span>
+        </button>
+
         <p className="text-muted-foreground text-center text-sm">
           Você pode trocar quando quiser em Configurações → Preferências.
         </p>
@@ -98,7 +113,7 @@ export function ModoChooser() {
   );
 }
 
-/* Miniaturas esquemáticas dos dois layouts (decorativas). */
+/* Miniaturas esquemáticas dos três layouts (decorativas). */
 
 function PreviewSimples() {
   return (
@@ -139,6 +154,34 @@ function PreviewMinimalista() {
         <span className="bg-muted size-1.5 rounded-full" />
         <span className="bg-muted size-1.5 rounded-full" />
         <span className="bg-muted size-1.5 rounded-full" />
+      </span>
+    </span>
+  );
+}
+
+function PreviewModerno() {
+  return (
+    <span
+      aria-hidden="true"
+      className="border-border bg-muted flex h-24 w-14 shrink-0 flex-col gap-1 rounded-lg border p-1.5"
+    >
+      <span className="bg-background h-1.5 rounded-sm" />
+      <span className="grid grid-cols-2 gap-1">
+        <span className="bg-background h-3 rounded-sm" />
+        <span className="bg-background h-3 rounded-sm" />
+      </span>
+      <span className="bg-background flex h-6 items-end gap-px rounded-sm p-0.5">
+        <span className="bg-primary/50 h-1/3 flex-1 rounded-[1px]" />
+        <span className="bg-primary/50 h-2/3 flex-1 rounded-[1px]" />
+        <span className="bg-primary h-full flex-1 rounded-[1px]" />
+        <span className="bg-primary/50 h-1/2 flex-1 rounded-[1px]" />
+      </span>
+      <span className="mt-auto flex justify-between px-0.5">
+        <span className="bg-primary/60 size-1.5 rounded-full" />
+        <span className="bg-background size-1.5 rounded-full" />
+        <span className="bg-background size-1.5 rounded-full" />
+        <span className="bg-background size-1.5 rounded-full" />
+        <span className="bg-background size-1.5 rounded-full" />
       </span>
     </span>
   );

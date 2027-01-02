@@ -64,19 +64,20 @@ export function FechamentoView({
           leitor de tela, é por esse nome que o valor é encontrado. */}
       <section
         aria-labelledby="fechamento-entrou"
-        className="bg-primary text-primary-foreground flex flex-col gap-3 rounded-xl p-5"
+        // Moderno: bloco branco com o valor na cor da marca (sem cartão tingido).
+        className="bg-primary text-primary-foreground moderno:gap-1 moderno:rounded-2xl moderno:bg-card moderno:p-4 moderno:text-card-foreground moderno:ring-1 moderno:ring-border flex flex-col gap-3 rounded-xl p-5"
       >
-        <h3 id="fechamento-entrou" className="text-base font-normal opacity-90">
+        <h3 id="fechamento-entrou" className="moderno:opacity-100 moderno:text-[0.9375rem] text-base font-normal opacity-90">
           Entrou — {periodo}
         </h3>
         <p
-          className="minimal:max-sm:text-3xl text-4xl font-bold tabular-nums sm:text-5xl"
+          className="minimal:max-sm:text-3xl moderno:text-primary moderno:text-[2.25rem] moderno:leading-tight moderno:sm:text-[2.5rem] text-4xl font-bold tabular-nums sm:text-5xl"
           aria-live="polite"
         >
           {formatBRL(recebido)}
         </p>
         {recebidoFiado > 0 ? (
-          <p className="text-base opacity-90">
+          <p className="moderno:text-muted-foreground moderno:text-sm moderno:opacity-100 text-base opacity-90">
             {formatBRL(recebidoVista)} no caixa · {formatBRL(recebidoFiado)}{" "}
             recebido de vendas a prazo
           </p>
@@ -87,13 +88,13 @@ export function FechamentoView({
       <div className="grid gap-4 sm:grid-cols-2">
         <section
           aria-labelledby="fechamento-custo"
-          className="border-warning/40 bg-warning/10 minimal:max-sm:p-4 flex flex-col gap-2 rounded-xl border p-5"
+          className="border-warning/40 bg-warning/10 minimal:max-sm:p-4 moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border moderno:gap-1 flex flex-col gap-2 rounded-xl border p-5"
         >
           <h3
             id="fechamento-custo"
-            className="text-warning flex items-center gap-2 text-base font-medium"
+            className="text-warning moderno:text-foreground moderno:font-semibold moderno:text-[0.9375rem] flex items-center gap-2 text-base font-medium"
           >
-            <Package aria-hidden="true" className="size-5" />
+            <Package aria-hidden="true" className="moderno:text-tom-aviso size-5" />
             Guardar para repor a mercadoria
           </h3>
           <p className="text-foreground minimal:max-sm:text-2xl text-3xl font-bold tabular-nums">
@@ -107,13 +108,13 @@ export function FechamentoView({
 
         <section
           aria-labelledby="fechamento-lucro"
-          className="border-success/40 bg-success/10 minimal:max-sm:p-4 flex flex-col gap-2 rounded-xl border p-5"
+          className="border-success/40 bg-success/10 minimal:max-sm:p-4 moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border moderno:gap-1 flex flex-col gap-2 rounded-xl border p-5"
         >
           <h3
             id="fechamento-lucro"
-            className="text-success flex items-center gap-2 text-base font-medium"
+            className="text-success moderno:text-foreground moderno:font-semibold moderno:text-[0.9375rem] flex items-center gap-2 text-base font-medium"
           >
-            <TrendingUp aria-hidden="true" className="size-5" />
+            <TrendingUp aria-hidden="true" className="moderno:text-tom-ok size-5" />
             Lucro
           </h3>
           <p className="text-foreground minimal:max-sm:text-2xl text-3xl font-bold tabular-nums">
@@ -139,11 +140,11 @@ export function FechamentoView({
       ) : (
         <section
           aria-labelledby="fechamento-cobertura"
-          className="border-warning/40 bg-warning/10 minimal:max-sm:p-4 flex flex-col gap-3 rounded-xl border p-5"
+          className="border-warning/40 bg-warning/10 minimal:max-sm:p-4 moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border flex flex-col gap-3 rounded-xl border p-5"
         >
           <h3
             id="fechamento-cobertura"
-            className="text-warning flex items-center gap-2 text-base font-semibold"
+            className="text-warning moderno:text-tom-perigo moderno:font-bold flex items-center gap-2 text-base font-semibold"
           >
             <AlertTriangle aria-hidden="true" className="size-5 shrink-0" />O
             lucro acima está por cima
@@ -162,7 +163,7 @@ export function FechamentoView({
             {semCusto.map((item) => (
               <li
                 key={item.productId ?? "avulsos"}
-                className="bg-card ring-foreground/10 flex flex-col gap-2 rounded-lg p-3 ring-1 sm:flex-row sm:items-center sm:justify-between"
+                className="bg-card ring-foreground/10 moderno:rounded-[0.75rem] moderno:ring-border moderno:px-3.5 moderno:py-2.5 flex flex-col gap-2 rounded-lg p-3 ring-1 sm:flex-row sm:items-center sm:justify-between"
               >
                 <span className="text-foreground text-base">
                   {item.nome ?? "Itens avulsos (sem produto cadastrado)"}{" "}
@@ -173,7 +174,7 @@ export function FechamentoView({
                 {item.productId ? (
                   <Link
                     href={`/produtos/${item.productId}/editar?voltar=${encodeURIComponent(voltarUrl)}`}
-                    className="border-border text-foreground hover:bg-muted flex h-11 items-center justify-center rounded-lg border px-4 text-base font-medium"
+                    className="border-border text-foreground hover:bg-muted moderno:rounded-[0.75rem] moderno:border-input moderno:bg-card moderno:text-[0.9375rem] moderno:font-semibold flex h-11 items-center justify-center rounded-lg border px-4 text-base font-medium"
                   >
                     Informar custo
                   </Link>
@@ -191,7 +192,7 @@ export function FechamentoView({
       <FechamentoDias dias={dias} from={from} to={to} />
 
       {/* ---------- Linha informativa: as outras despesas ---------- */}
-      <section className="ring-foreground/10 bg-card minimal:max-sm:p-4 flex flex-col gap-2 rounded-xl p-5 ring-1">
+      <section className="ring-foreground/10 bg-card minimal:max-sm:p-4 moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border flex flex-col gap-2 rounded-xl p-5 ring-1">
         <div className="flex items-center justify-between gap-3">
           <span className="text-base font-medium">
             Lucro depois das outras despesas

@@ -1,3 +1,6 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+
 import { notFound } from "next/navigation";
 
 import { caminhoDeVoltaSeguro } from "@/lib/nav/voltar";
@@ -60,8 +63,16 @@ export default async function EditProductPage({
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <section className="moderno:gap-3.5 mx-auto flex w-full max-w-xl flex-col gap-6">
       <header>
+        {/* Só no Moderno: o caminho de volta, como no protótipo. */}
+        <Link
+          href="/produtos"
+          className="text-muted-foreground hover:text-foreground moderno:inline-flex hidden min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold"
+        >
+          <ArrowLeft aria-hidden="true" className="size-[1.125rem]" />
+          Produtos
+        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">
           Editar produto
         </h1>

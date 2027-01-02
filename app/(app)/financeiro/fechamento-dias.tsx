@@ -46,7 +46,7 @@ export function FechamentoDias({
       data-testid="fechamento-dias"
       className="flex flex-col gap-3"
     >
-      <h3 id="fechamento-dias" className="text-xl font-semibold">
+      <h3 id="fechamento-dias" className="moderno:text-[1.0625rem] moderno:font-bold text-xl font-semibold">
         Dia a dia
       </h3>
       <p className="text-muted-foreground text-base">
@@ -97,13 +97,13 @@ function LinhaDoDia({
   const coberturaParcial = dia.cobertura !== null && dia.cobertura < 1;
 
   return (
-    <div className="ring-foreground/10 bg-card rounded-xl ring-1">
+    <div className="ring-foreground/10 bg-card moderno:rounded-2xl moderno:ring-border rounded-xl ring-1">
       <button
         type="button"
         onClick={alternar}
         aria-expanded={aberto}
         aria-controls={painelId}
-        className="hover:bg-muted/50 @container flex w-full flex-col gap-3 rounded-xl p-4 text-left"
+        className="hover:bg-muted/50 moderno:rounded-2xl @container flex w-full flex-col gap-3 rounded-xl p-4 text-left"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
@@ -134,8 +134,8 @@ function LinhaDoDia({
 
         {/* O mesmo par de números do topo da aba, na escala do dia. */}
         <div className="grid grid-cols-1 gap-2 @xs:grid-cols-2">
-          <span className="border-warning/40 bg-warning/10 flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
-            <span className="text-warning flex items-center gap-1.5 text-sm font-medium">
+          <span className="border-warning/40 bg-warning/10 moderno:rounded-[0.625rem] moderno:border-border moderno:bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
+            <span className="text-warning moderno:text-muted-foreground moderno:[&>svg]:text-tom-aviso flex items-center gap-1.5 text-sm font-medium">
               <Package aria-hidden="true" className="size-4 shrink-0" />
               Repor
             </span>
@@ -143,8 +143,8 @@ function LinhaDoDia({
               {formatBRL(dia.custo)}
             </span>
           </span>
-          <span className="border-success/40 bg-success/10 flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
-            <span className="text-success flex items-center gap-1.5 text-sm font-medium">
+          <span className="border-success/40 bg-success/10 moderno:rounded-[0.625rem] moderno:border-border moderno:bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
+            <span className="text-success moderno:text-muted-foreground moderno:[&>svg]:text-tom-ok flex items-center gap-1.5 text-sm font-medium">
               <TrendingUp aria-hidden="true" className="size-4 shrink-0" />
               Lucro
             </span>

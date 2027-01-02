@@ -1,48 +1,72 @@
 "use client";
 
-import { LayoutGrid, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { LayoutDashboard, LayoutGrid, Smartphone } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-
-// Mesmo valor de lib/ui-mode/cookie.ts (não importável aqui: next/headers).
-type UiMode = "simples" | "minimalista";
-const UI_MODE_COOKIE = "gaveta_ui_mode";
+import {
+  gravarModoNoNavegador,
+  trocaPedeServidor,
+  type UiMode,
+} from "@/lib/ui-mode/modos";
+import { cn } from "@/lib/utils";
 
 type Props = {
   /** null = nunca escolheu (o padrão efetivo é "simples"). */
   initialMode: UiMode | null;
 };
 
-// Fora do componente: a regra react-hooks/immutability barra atribuição a
-// globais (document.cookie) dentro dele.
-function aplicarModo(novo: UiMode) {
-  document.cookie = `${UI_MODE_COOKIE}=${novo}; path=/; max-age=31536000; samesite=lax`;
-  document.documentElement.setAttribute("data-ui-mode", novo);
-}
+const OPCOES: {
+  value: UiMode;
+  label: string;
+  descricao: string;
+  Icon: typeof Smartphone;
+}[] = [
+  {
+    value: "simples",
+    label: "Simples",
+    descricao: "Botões grandes e menu sempre visível no celular.",
+    Icon: LayoutGrid,
+  },
+  {
+    value: "minimalista",
+    label: "Minimalista",
+    descricao: "Visual compacto no celular, com a barra de navegação embaixo.",
+    Icon: Smartphone,
+  },
+  {
+    value: "moderno",
+    label: "Moderno",
+    descricao:
+      "Painel em blocos, números que rolam e uma busca só para tudo. Muda também o computador.",
+    Icon: LayoutDashboard,
+  },
+];
 
 /**
- * Modo de exibição do CELULAR. Escolha por aparelho (cookie, como o tema em
- * outros apps): o atributo aplica na hora (variant `minimal` do CSS) e o
- * cookie mantém no SSR das próximas navegações. Não persiste no perfil de
- * propósito — cada aparelho do usuário pode ter seu modo.
+ * Modo de exibição, escolhido por aparelho (cookie, como o tema): cada
+ * aparelho do usuário pode ter o seu, e não vai para o perfil de propósito.
+ * Simples e Minimalista mudam só o CSS do celular, então o atributo no <html>
+ * aplica na hora. O Moderno troca também a casca e o painel, que o servidor
+ * desenha: entrar ou sair dele pede uma nova renderização.
  */
 export function UiModeSection({ initialMode }: Props) {
+  const router = useRouter();
   const [mode, setMode] = useState<UiMode>(initialMode ?? "simples");
+  const [pendente, startTransition] = useTransition();
 
   function handleSelect(novo: UiMode) {
+    if (novo === mode) return;
+    const pedeServidor = trocaPedeServidor(mode, novo);
     setMode(novo);
-    aplicarModo(novo);
+    gravarModoNoNavegador(novo);
+    if (pedeServidor) startTransition(() => router.refresh());
   }
-
-  const options: { value: UiMode; label: string; Icon: typeof Smartphone }[] = [
-    { value: "simples", label: "Simples", Icon: LayoutGrid },
-    { value: "minimalista", label: "Minimalista", Icon: Smartphone },
-  ];
 
   return (
     <section
       aria-labelledby="ui-mode-heading"
+      aria-busy={pendente || undefined}
       className="ring-foreground/10 bg-card flex flex-col gap-4 rounded-xl p-5 ring-1"
     >
       <header className="minimal:max-sm:border-b minimal:max-sm:border-border/60 minimal:max-sm:pb-3">
@@ -50,34 +74,49 @@ export function UiModeSection({ initialMode }: Props) {
           id="ui-mode-heading"
           className="minimal:max-sm:text-base text-xl font-semibold"
         >
-          Modo de exibição no celular
+          Modo de exibição
         </h2>
         <p className="minimal:max-sm:text-sm text-muted-foreground text-base">
-          Vale só neste aparelho e não muda nada no computador. Simples: botões
-          grandes e menu sempre visível. Minimalista: visual compacto com barra
-          de navegação embaixo.
+          Vale só neste aparelho. No computador, Simples e Minimalista ficam
+          iguais; o Moderno muda também o computador.
         </p>
       </header>
       <div
         role="radiogroup"
-        aria-label="Modo de exibição no celular"
-        className="grid grid-cols-2 gap-3 sm:max-w-md"
+        aria-label="Modo de exibição"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
       >
-        {options.map(({ value, label, Icon }) => {
+        {OPCOES.map(({ value, label, descricao, Icon }) => {
           const active = mode === value;
           return (
-            <Button
+            <button
               key={value}
               type="button"
               role="radio"
               aria-checked={active}
               onClick={() => handleSelect(value)}
-              variant={active ? "default" : "outline"}
-              className="minimal:max-sm:h-11 minimal:max-sm:text-sm h-14 gap-2 text-base"
+              className={cn(
+                "flex min-h-14 items-start gap-3 rounded-xl p-4 text-left ring-1 transition-colors focus-visible:ring-2",
+                active
+                  ? "bg-primary text-primary-foreground ring-primary"
+                  : "bg-card ring-input hover:bg-muted",
+              )}
             >
-              <Icon aria-hidden="true" className="size-5" />
-              {label}
-            </Button>
+              <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+              <span className="flex flex-col gap-0.5">
+                <span className="minimal:max-sm:text-base text-lg font-semibold">
+                  {label}
+                </span>
+                <span
+                  className={cn(
+                    "text-sm",
+                    active ? "text-primary-foreground/90" : "text-muted-foreground",
+                  )}
+                >
+                  {descricao}
+                </span>
+              </span>
+            </button>
           );
         })}
       </div>

@@ -122,7 +122,12 @@ export function ProductForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form
+      action={formAction}
+      // Moderno: o formulário num cartão branco, como a folha do protótipo.
+      className="moderno:gap-4 moderno:rounded-2xl moderno:bg-card moderno:p-4 moderno:ring-1 moderno:ring-border moderno:sm:p-5 flex flex-col gap-5"
+      noValidate
+    >
       {state.error ? <ErrorAlert message={state.error} /> : null}
 
       <div className="flex flex-col gap-2">

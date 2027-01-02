@@ -84,13 +84,14 @@ export function FinancialClient({
   }
 
   return (
-    <div className="ring-foreground/10 bg-card flex flex-col gap-4 minimal:max-sm:p-4 rounded-xl p-5 ring-1">
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-lg font-semibold">Período</legend>
+    // Moderno: sem o cartão em volta; o período vira uma fileira de chips.
+    <div className="ring-foreground/10 bg-card minimal:max-sm:p-4 moderno:gap-3 moderno:bg-transparent moderno:p-0 moderno:max-sm:p-0 moderno:ring-0 flex flex-col gap-4 rounded-xl p-5 ring-1">
+      <fieldset className="moderno:gap-0 flex flex-col gap-3">
+        <legend className="moderno:sr-only text-lg font-semibold">Período</legend>
         <div
           role="radiogroup"
           aria-label="Período de tempo"
-          className="flex flex-wrap gap-2"
+          className="moderno:gap-1.5 flex flex-wrap gap-2"
         >
           {ORDERED_PERIODS.map((p) => {
             const active = p === period;
@@ -109,9 +110,10 @@ export function FinancialClient({
                 aria-checked={active}
                 className={cn(
                   "flex h-12 items-center justify-center rounded-lg px-4 text-base font-medium transition-colors",
+                  "moderno:h-11 moderno:rounded-[0.625rem] moderno:px-3.5 moderno:text-[0.90625rem] moderno:font-semibold",
                   active
                     ? "bg-primary text-primary-foreground"
-                    : "border-border text-foreground hover:bg-muted border bg-transparent",
+                    : "border-border text-foreground hover:bg-muted moderno:border-0 moderno:bg-card moderno:ring-1 moderno:ring-inset moderno:ring-input border bg-transparent",
                 )}
               >
                 {PERIOD_LABELS[p]}
@@ -124,7 +126,7 @@ export function FinancialClient({
       {period === "custom" ? (
         <form
           onSubmit={aplicarIntervalo}
-          className="border-border flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-end"
+          className="border-border moderno:rounded-2xl moderno:border-0 moderno:bg-card moderno:ring-1 moderno:ring-border flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-end"
         >
           <div className="flex flex-1 flex-col gap-2">
             <Label htmlFor="from" className="text-base">
@@ -157,7 +159,7 @@ export function FinancialClient({
           <button
             type="submit"
             disabled={pendente}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 h-12 rounded-lg px-5 text-base font-medium disabled:opacity-70"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 moderno:rounded-[0.75rem] moderno:font-semibold h-12 rounded-lg px-5 text-base font-medium disabled:opacity-70"
           >
             {pendente ? "Aplicando…" : "Aplicar"}
           </button>
@@ -166,14 +168,14 @@ export function FinancialClient({
 
       {showSort ? (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="sort" className="text-lg font-semibold">
+          <Label htmlFor="sort" className="moderno:text-sm moderno:text-muted-foreground text-lg font-semibold">
             Ordenar por
           </Label>
           <select
             id="sort"
             value={sort}
             onChange={(e) => aplicar({ sort: e.target.value, page: null })}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-12 w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-3 sm:max-w-xs"
+            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 moderno:rounded-[0.75rem] moderno:bg-card h-12 w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-3 sm:max-w-xs"
           >
             {SALE_SORTS.map((s) => (
               <option key={s} value={s}>
@@ -185,9 +187,9 @@ export function FinancialClient({
       ) : null}
 
       {showMethods ? (
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-lg font-semibold">Forma de pagamento</legend>
-        <p className="text-muted-foreground text-sm">
+      <fieldset className="moderno:gap-1.5 flex flex-col gap-3">
+        <legend className="moderno:text-sm moderno:text-muted-foreground text-lg font-semibold">Forma de pagamento</legend>
+        <p className="moderno:text-[0.8125rem] text-muted-foreground text-sm">
           Marque uma ou mais para filtrar. Sem nada marcado, todas aparecem.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -201,9 +203,10 @@ export function FinancialClient({
                 onClick={() => toggleMethod(method)}
                 className={cn(
                   "h-11 rounded-full border px-4 text-base font-medium transition-colors",
+                  "moderno:rounded-[0.625rem] moderno:px-3.5 moderno:text-[0.90625rem] moderno:font-semibold",
                   active
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-foreground hover:bg-muted bg-transparent",
+                    ? "border-primary bg-primary/10 text-primary moderno:border-0 moderno:bg-primary moderno:text-primary-foreground"
+                    : "border-border text-foreground hover:bg-muted moderno:border-0 moderno:bg-card moderno:ring-1 moderno:ring-inset moderno:ring-input bg-transparent",
                 )}
               >
                 {PAYMENT_METHOD_LABELS[method]}

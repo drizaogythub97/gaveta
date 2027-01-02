@@ -293,3 +293,38 @@ export function formatWeekday(dataPura: string): string {
   const [ano, mes, dia] = dataPura.split("-").map(Number);
   return WEEKDAY_FMT.format(new Date(ano, mes - 1, dia));
 }
+
+// Formatadores do painel em blocos (modo Moderno), no relógio da loja pelo
+// mesmo motivo dos de cima: o HTML do servidor e o do navegador batem.
+const DATA_LONGA_FMT = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO_LOJA,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+const NOME_MES_FMT = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO_LOJA,
+  month: "long",
+});
+
+const HORA_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: FUSO_LOJA,
+  hour: "2-digit",
+  hour12: false,
+});
+
+/** "sexta-feira, 1 de janeiro" de um instante (padrão: agora). */
+export function formatDataLonga(instante: Date = new Date()): string {
+  return DATA_LONGA_FMT.format(instante);
+}
+
+/** "janeiro" de um instante (padrão: agora). */
+export function formatNomeMes(instante: Date = new Date()): string {
+  return NOME_MES_FMT.format(instante);
+}
+
+/** Hora cheia do relógio da loja (0 a 23) de um instante (padrão: agora). */
+export function horaNaLoja(instante: Date = new Date()): number {
+  return Number(HORA_FMT.format(instante)) % 24;
+}

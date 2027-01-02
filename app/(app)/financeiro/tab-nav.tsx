@@ -22,7 +22,9 @@ export function TabNav({ current }: { current: Tab }) {
     <nav
       aria-label="Seções do financeiro"
       aria-busy={pendente}
-      className="flex flex-wrap gap-2"
+      // Moderno: as abas viram um segmentado (trilho cinza, a aberta em
+      // cartão branco), como no protótipo.
+      className="moderno:flex-nowrap moderno:gap-0.5 moderno:overflow-x-auto moderno:rounded-[0.75rem] moderno:bg-trilho moderno:p-[3px] moderno:[scrollbar-width:none] flex flex-wrap gap-2"
     >
       {TABS.map((t) => {
         const active = t === current;
@@ -49,9 +51,10 @@ export function TabNav({ current }: { current: Tab }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-12 items-center rounded-lg px-5 text-base font-medium transition-colors",
+              "moderno:h-auto moderno:min-h-11 moderno:flex-[1_0_auto] moderno:justify-center moderno:rounded-[0.5625rem] moderno:px-3.5 moderno:text-[0.90625rem] moderno:font-semibold moderno:whitespace-nowrap",
               active
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground",
+                ? "bg-primary text-primary-foreground moderno:bg-card moderno:text-foreground moderno:font-bold moderno:shadow-[0_1px_2px_rgb(16_24_40/0.18)] moderno:ring-1 moderno:ring-border"
+                : "bg-muted text-muted-foreground hover:text-foreground moderno:bg-transparent",
             )}
           >
             {TAB_LABELS[t]}

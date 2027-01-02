@@ -1,6 +1,9 @@
+import { ChevronDown, ShoppingCart } from "lucide-react";
 import { Suspense } from "react";
 
 import { BotaoComprovanteVenda } from "@/components/app/botao-comprovante-venda";
+import { m } from "@/components/app/moderno/estilos";
+import { Cabecalho, Etiqueta, Vazio } from "@/components/app/moderno/pecas";
 import { SuccessAlert } from "@/components/auth/form-feedback";
 import { Paginacao } from "@/components/app/paginacao";
 
@@ -36,6 +39,8 @@ import {
   carregarFechamento,
   carregarFechamentoPorDia,
 } from "@/lib/financeiro/lucro-custo";
+
+import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 
 import { FechamentoView } from "./fechamento-view";
 import { TabNav } from "./tab-nav";
@@ -150,16 +155,30 @@ export default async function FinancialPage({
   // Confirmação de quem acabou de cadastrar o custo e foi trazido de volta.
   const custoSalvo = pickString(params.custo)?.slice(0, 60);
 
+  // Modo Moderno: as mesmas abas e números, no desenho em blocos.
+  const moderno = (await getUiModeFromCookie()) === "moderno";
+
   return (
-    <section className="minimal:max-sm:gap-4 flex flex-col gap-6">
-      <header>
-        <h1 className="minimal:max-sm:text-xl text-3xl font-semibold tracking-tight">
-          Financeiro
-        </h1>
-        <p className="minimal:max-sm:text-sm minimal:max-sm:mt-1 text-muted-foreground mt-2 text-lg">
-          Acompanhe as vendas, registre despesas e veja o resumo do período.
-        </p>
-      </header>
+    <section
+      className={
+        moderno ? "flex flex-col gap-3.5" : "minimal:max-sm:gap-4 flex flex-col gap-6"
+      }
+    >
+      {moderno ? (
+        <Cabecalho
+          titulo="Financeiro"
+          sub="Acompanhe as vendas, registre despesas e veja o resultado do período."
+        />
+      ) : (
+        <header>
+          <h1 className="minimal:max-sm:text-xl text-3xl font-semibold tracking-tight">
+            Financeiro
+          </h1>
+          <p className="minimal:max-sm:text-sm minimal:max-sm:mt-1 text-muted-foreground mt-2 text-lg">
+            Acompanhe as vendas, registre despesas e veja o resumo do período.
+          </p>
+        </header>
+      )}
 
       <TabNav current={tab} />
 
@@ -196,6 +215,7 @@ export default async function FinancialPage({
             methods={methods}
             sort={sort}
             page={page}
+            moderno={moderno}
           />
         ) : tab === "despesas" ? (
           <DespesasTab from={from} to={to} />
@@ -207,7 +227,7 @@ export default async function FinancialPage({
             voltarUrl={urlDoFechamento}
           />
         ) : (
-          <ResumoTab from={from} to={to} period={period} />
+          <ResumoTab from={from} to={to} period={period} moderno={moderno} />
         )}
       </Suspense>
     </section>
@@ -238,6 +258,7 @@ async function VendasTab({
   methods,
   sort,
   page,
+  moderno = false,
 }: {
   from: string;
   to: string;
@@ -245,6 +266,7 @@ async function VendasTab({
   methods: PaymentMethod[];
   sort: SaleSort;
   page: number;
+  moderno?: boolean;
 }) {
   const supabase = await createClient();
 
@@ -303,6 +325,79 @@ async function VendasTab({
     listarAReceberViaFiado(supabase),
   ]);
   const totalRecebido = Math.round((netRevenue + recebidoFiado) * 100) / 100;
+
+  if (moderno) {
+    const contagem =
+      `${completedCount} ${completedCount === 1 ? "venda" : "vendas"}` +
+      (voidedCount > 0 ? ` · ${voidedCount} estornada${voidedCount === 1 ? "" : "s"}` : "");
+    return (
+      <>
+        <section aria-label={`Faturamento — ${PERIOD_LABELS[period]}`} className="flex flex-col gap-2.5">
+          <ul className="grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <li className={`${m.bloco} col-span-2 flex flex-col gap-0.5 sm:col-span-1`}>
+              <span className={m.rotulo}>Bruto · {PERIOD_LABELS[period]}</span>
+              <strong className="font-dados text-[1.625rem] leading-tight font-bold tabular-nums" aria-live="polite">
+                {formatBRL(grossRevenue)}
+              </strong>
+              <span className="text-muted-foreground mt-auto text-[0.8125rem]">{contagem}</span>
+            </li>
+            <li className={`${m.bloco} flex flex-col gap-0.5`}>
+              <span className={m.rotulo}>Taxas das maquininhas</span>
+              <strong className="font-dados text-[1.625rem] leading-tight font-bold tabular-nums">
+                − {formatBRL(feesTotal)}
+              </strong>
+              <span className="text-muted-foreground mt-auto text-[0.8125rem]">descontadas do bruto</span>
+            </li>
+            <li className={`${m.bloco} flex flex-col gap-0.5`}>
+              <span className={m.rotulo}>Líquido</span>
+              <strong className="font-dados text-primary text-[1.625rem] leading-tight font-bold tabular-nums">
+                {formatBRL(netRevenue)}
+              </strong>
+              <span className="text-muted-foreground mt-auto text-[0.8125rem]">fica com você</span>
+            </li>
+          </ul>
+          {recebidoFiado > 0 ? (
+            <dl className={`${m.bloco} grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[0.9375rem]`}>
+              <dt className="text-muted-foreground">+ Recebido a prazo (FiadoApp)</dt>
+              <dd className="font-dados text-right font-semibold tabular-nums">{formatBRL(recebidoFiado)}</dd>
+              <dt className="font-semibold">Total recebido no período</dt>
+              <dd className="font-dados text-right font-bold tabular-nums">{formatBRL(totalRecebido)}</dd>
+            </dl>
+          ) : null}
+        </section>
+
+        <FiadoAReceberBlock vendas={aReceberFiado} />
+
+        {error ? (
+          <p className="text-destructive text-base" role="alert">
+            Não foi possível carregar as vendas.
+          </p>
+        ) : sales.length === 0 ? (
+          <div className={m.bloco}>
+            <Vazio Icone={ShoppingCart}>
+              Nenhuma venda neste período. Use a Frente de caixa para registrar uma.
+            </Vazio>
+          </div>
+        ) : (
+          <>
+            <ul className={m.lista}>
+              {sales.map((sale) => (
+                <SaleCard key={sale.id} sale={sale} moderno />
+              ))}
+            </ul>
+            <Paginacao
+              paginaAtual={currentPage}
+              totalPaginas={totalPages}
+              total={totalSales}
+              singular="venda"
+              plural="vendas"
+              rotulo="Páginas da lista de vendas"
+            />
+          </>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -481,10 +576,12 @@ async function ResumoTab({
   from,
   to,
   period,
+  moderno = false,
 }: {
   from: string;
   to: string;
   period: Period;
+  moderno?: boolean;
 }) {
   const supabase = await createClient();
   const fromDate = toDateInputValue(from);
@@ -581,6 +678,20 @@ async function ResumoTab({
     },
   };
 
+  if (moderno) {
+    // Só no Moderno: a fatia de cada forma de pagamento no período (a mesma
+    // RPC do painel em blocos, migration 0026), como no protótipo.
+    const { data: formas } = await supabase.rpc("resumo_por_forma", { p_from: from, p_to: to });
+    const porForma = ((formas ?? []) as { payment_method: string; total: number }[])
+      .filter((f) => f.payment_method !== "fiado" && Number(f.total) > 0)
+      .map((f) => ({
+        forma: PAYMENT_METHOD_LABELS[f.payment_method as PaymentMethod] ?? f.payment_method,
+        total: Number(f.total),
+      }))
+      .sort((a, b) => b.total - a.total);
+    return <SummaryView data={data} moderno periodo={PERIOD_LABELS[period]} porForma={porForma} />;
+  }
+
   return (
     <>
       <p className="text-muted-foreground text-base">
@@ -602,12 +713,63 @@ function SalesList({ sales }: { sales: SaleRow[] }) {
   );
 }
 
-function SaleCard({ sale }: { sale: SaleRow }) {
+function SaleCard({ sale, moderno = false }: { sale: SaleRow; moderno?: boolean }) {
   const voided = sale.status === "voided";
   const itemsLabel =
     sale.sale_items.length === 1 ? "1 item" : `${sale.sale_items.length} itens`;
   const net =
     Math.round((Number(sale.total) - Number(sale.fee_amount)) * 100) / 100;
+  if (moderno) {
+    const forma =
+      sale.payment_method === "credito_parcelado" && sale.installments
+        ? `Crédito ${sale.installments}x`
+        : PAYMENT_METHOD_LABELS[sale.payment_method];
+    return (
+      <li className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`font-dados text-lg font-bold tabular-nums ${voided ? "text-muted-foreground line-through" : ""}`}
+            >
+              {formatBRL(sale.total)}
+            </span>
+            <Etiqueta tom={voided ? "perigo" : "ok"}>{voided ? "Estornada" : "Concluída"}</Etiqueta>
+            <Etiqueta tom="info">{forma}</Etiqueta>
+          </div>
+          <p className={m.itemSub}>
+            {formatDateTime(sale.created_at)} · {itemsLabel}
+            {Number(sale.discount_amount) > 0
+              ? ` · desconto ${formatBRL(Number(sale.discount_amount))}`
+              : ""}
+            {Number(sale.fee_amount) > 0
+              ? ` · taxa ${formatBRL(Number(sale.fee_amount))} · líquido ${formatBRL(net)}`
+              : ""}
+          </p>
+          <details className="group">
+            <summary className="text-primary -my-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+              Ver itens
+            </summary>
+            <ul className="divide-border flex flex-col divide-y">
+              {sale.sale_items.map((it) => (
+                <li key={it.id} className="flex justify-between gap-2 py-1.5 text-sm">
+                  <span>
+                    {it.name_snapshot}{" "}
+                    <span className="text-muted-foreground">× {it.quantity.toString().replace(".", ",")}</span>
+                  </span>
+                  <span className="tabular-nums">{formatBRL(it.line_total)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <BotaoComprovanteVenda saleId={sale.id} />
+          <ToggleSaleStatusButton saleId={sale.id} status={sale.status} />
+        </div>
+      </li>
+    );
+  }
   return (
     <li
       className={

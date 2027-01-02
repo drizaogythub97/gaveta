@@ -48,8 +48,9 @@ export async function semRolagemHorizontal(page: Page) {
 }
 
 /** Acessibilidade (docs/02): alvos de toque com pelo menos 44px de altura. */
-export async function alvosGrandes(page: Page) {
-  const pequenos = await page.evaluate(() => {
+/** Botões e campos do <main> com menos de 44px de altura. */
+export async function alvosPequenos(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
     const main = document.querySelector("main");
     if (!main) return [];
     const alvos = Array.from(
@@ -73,9 +74,25 @@ export async function alvosGrandes(page: Page) {
         // de bloco; a regra de 44px vale para botões e campos.
         const ehLinkDeTexto =
           el.tagName === "A" && !el.className.includes("h-1");
-        return !ehLinkDeTexto && r.height < 44;
+        // A área de toque pode crescer por um pseudo-elemento absoluto com
+        // margem negativa, sem mexer no layout (a lixeira do a-receber tem
+        // 36px e `after:-inset-1.5`): o toque vale na caixa dele.
+        let altura = r.height;
+        for (const qual of ["::before", "::after"]) {
+          const p = getComputedStyle(el, qual);
+          if (p.content === "none" || p.content === "normal" || p.position !== "absolute") continue;
+          const [topo, baixo] = [parseFloat(p.top), parseFloat(p.bottom)];
+          if (Number.isNaN(topo) || Number.isNaN(baixo)) continue;
+          altura = Math.max(altura, el.getBoundingClientRect().height - topo - baixo);
+        }
+        // Arredonda ao centésimo: no meio da animação de entrada da tela a
+        // caixa mede 43,99998 px, e um alvo de 44 px exatos não é pequeno.
+        return !ehLinkDeTexto && Math.round(altura * 100) / 100 < 44;
       })
       .map((el) => `${el.tagName}.${el.className}`.slice(0, 80));
   });
-  expect(pequenos).toEqual([]);
+}
+
+export async function alvosGrandes(page: Page) {
+  expect(await alvosPequenos(page)).toEqual([]);
 }

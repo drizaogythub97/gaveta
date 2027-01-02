@@ -4,6 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { Theme } from "@/lib/theme/theme";
 
 import { saveTheme } from "../actions";
@@ -50,7 +51,8 @@ export function ThemeSection({ currentTheme }: Props) {
       <div
         role="radiogroup"
         aria-label="Tema da interface"
-        className="grid grid-cols-2 gap-3 sm:max-w-md"
+        // Moderno: um segmentado (trilho cinza, o escolhido em cartão branco).
+        className="moderno:gap-0.5 moderno:rounded-[0.75rem] moderno:bg-trilho moderno:p-[3px] grid grid-cols-2 gap-3 sm:max-w-md"
       >
         {options.map(({ value, label, Icon }) => {
           const active = currentTheme === value;
@@ -63,7 +65,12 @@ export function ThemeSection({ currentTheme }: Props) {
               disabled={pending}
               onClick={() => handleSelect(value)}
               variant={active ? "default" : "outline"}
-              className="h-14 gap-2 text-base"
+              className={cn(
+                "moderno:h-11 moderno:rounded-[0.5625rem] moderno:border-0 h-14 gap-2 text-base",
+                active
+                  ? "moderno:bg-card moderno:text-foreground moderno:shadow-[0_1px_2px_rgb(16_24_40/0.18)] moderno:ring-1 moderno:ring-border moderno:hover:bg-card"
+                  : "moderno:bg-transparent moderno:text-muted-foreground moderno:hover:text-foreground",
+              )}
             >
               <Icon aria-hidden="true" className="size-5" />
               {label}

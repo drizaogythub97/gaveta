@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Geist } from "next/font/google";
+import { Geist, Inter, Space_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { PwaRegister } from "@/components/app/pwa-register";
@@ -13,6 +13,16 @@ import {
 import { getUiModeFromCookie } from "@/lib/ui-mode/cookie";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+
+// Letra de dados do modo Moderno (títulos e números). `preload: false`: quem
+// não usa o Moderno nunca baixa o arquivo — o navegador só busca a fonte
+// quando alguma regra de CSS a usa.
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-dados",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+});
 
 const inter = Inter({
   variable: "--font-inter",
@@ -106,6 +116,7 @@ export default async function RootLayout({
         inter.variable,
         "font-sans",
         geist.variable,
+        spaceGrotesk.variable,
         isDark ? "dark" : undefined,
       )}
       style={{ colorScheme: isDark ? "dark" : "light" }}

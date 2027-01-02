@@ -14,6 +14,9 @@ import {
 import type { Product } from "@/lib/types/db";
 import { cn } from "@/lib/utils";
 
+import { EtiquetaEstoque } from "@/components/app/moderno/etiqueta-estoque";
+import { m } from "@/components/app/moderno/estilos";
+
 import { updateStock } from "./actions";
 
 /**
@@ -26,7 +29,14 @@ import { updateStock } from "./actions";
  */
 type Mode = null | "set" | "add";
 
-export function StockRow({ product }: { product: Product }) {
+export function StockRow({
+  product,
+  moderno = false,
+}: {
+  product: Product;
+  /** Modo Moderno: linha compacta da lista única, com um botão "Ajustar". */
+  moderno?: boolean;
+}) {
   const [mode, setMode] = useState<Mode>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +90,130 @@ export function StockRow({ product }: { product: Product }) {
         setError(result.error ?? "Erro ao salvar.");
       }
     });
+  }
+
+  if (moderno) {
+    const passo = (delta: number) =>
+      setValue((v) => {
+        const n = parseDecimalPtBR(v);
+        const base = Number.isFinite(n) ? n : 0;
+        return String(Math.max(0, base + delta));
+      });
+    const digitado = parseDecimalPtBR(value);
+    return (
+      <li className="flex flex-col gap-2.5 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="leading-snug font-semibold wrap-anywhere">{product.name}</span>
+            <span className="text-muted-foreground text-[0.8125rem] tabular-nums">
+              {formatBRL(product.price)}
+              {product.cost_price !== null ? ` · custo ${formatBRL(product.cost_price)}` : " · sem custo"}
+            </span>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <EtiquetaEstoque produto={product} />
+            {mode === null ? (
+              <button type="button" onClick={() => openMode("add")} className={m.botao}>
+                Ajustar
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {mode !== null ? (
+          <div className="ring-border flex flex-col gap-3 rounded-[0.75rem] p-3 ring-1 ring-inset">
+            <div role="group" aria-label="O que aconteceu com o estoque" className={m.trilho}>
+              <button
+                type="button"
+                aria-pressed={mode === "add"}
+                onClick={() => openMode("add")}
+                className={mode === "add" ? m.segmentoAtivo : m.segmento}
+              >
+                <PackagePlus aria-hidden="true" />
+                Receber entrada
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "set"}
+                onClick={() => openMode("set")}
+                className={mode === "set" ? m.segmentoAtivo : m.segmento}
+              >
+                <Pencil aria-hidden="true" />
+                Corrigir o total
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[0.9375rem] font-semibold">
+                {mode === "set" ? "Total contado:" : "Chegaram:"}
+              </span>
+              <div className="ring-input flex items-center rounded-[0.75rem] ring-1 ring-inset">
+                <button
+                  type="button"
+                  onClick={() => passo(-1)}
+                  aria-label="Diminuir 1"
+                  className="hover:bg-muted inline-flex size-11 items-center justify-center rounded-[0.75rem]"
+                >
+                  <Minus aria-hidden="true" className="size-[1.125rem]" />
+                </button>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={value}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    setError(null);
+                  }}
+                  aria-label="Quantidade"
+                  className="font-dados h-11 w-16 bg-transparent text-center text-base font-bold tabular-nums"
+                />
+                <button
+                  type="button"
+                  onClick={() => passo(1)}
+                  aria-label="Aumentar 1"
+                  className="hover:bg-muted inline-flex size-11 items-center justify-center rounded-[0.75rem]"
+                >
+                  <Plus aria-hidden="true" className="size-[1.125rem]" />
+                </button>
+              </div>
+              {mode === "add" ? (
+                <span className="text-muted-foreground text-sm">
+                  Total ficará{" "}
+                  <strong className="text-foreground font-semibold tabular-nums">
+                    {formatQuantity(qty + (Number.isFinite(digitado) ? digitado : 0))}
+                  </strong>
+                </span>
+              ) : null}
+            </div>
+            {error ? (
+              <p className="text-tom-perigo text-sm font-semibold" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={cancel} disabled={pending} className={m.botao}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={submit}
+                disabled={pending}
+                aria-busy={pending}
+                className={m.botaoPrincipal}
+              >
+                <Check aria-hidden="true" />
+                {pending ? "Salvando…" : "Salvar"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {feedback ? (
+          <p className="text-tom-ok text-sm font-semibold" role="status" aria-live="polite">
+            {feedback}
+          </p>
+        ) : null}
+      </li>
+    );
   }
 
   return (
