@@ -332,3 +332,121 @@ test("7. no tema escuro, todas as telas mantêm o contraste AA", async ({ page }
     await foto(page, `escuro${rota.replace("/", "-")}`);
   }
 });
+
+test("8. caixa no Moderno: pagamento em botões, item avulso, desconto e total sempre à vista", async ({
+  page,
+}) => {
+  await usarModo(page, "moderno", "/caixa");
+  await esperaHidratar(page);
+
+  // A forma de pagamento é um grupo de rádios de verdade, todos à vista.
+  const formas = page.getByRole("group", { name: "Forma de pagamento" });
+  // Seis do caixa, mais o Fiado quando a conta liga a venda a prazo no caixa
+  // (outra spec da suíte liga).
+  for (const nome of [
+    "Dinheiro",
+    "Pix",
+    "Cartão de débito",
+    "Cartão de crédito à vista",
+    "Cartão de crédito parcelado",
+    "Vale alimentação / refeição",
+  ]) {
+    await expect(formas.getByRole("radio", { name: nome })).toBeVisible();
+  }
+  await expect(formas.getByRole("radio", { name: "Dinheiro" })).toBeChecked();
+  await formas.getByText("Pix", { exact: true }).click();
+  await expect(formas.getByRole("radio", { name: "Pix" })).toBeChecked();
+  // Sem dinheiro, não há troco a calcular.
+  await expect(page.locator("#paid-amount")).toHaveCount(0);
+
+  // Item avulso direto, sem buscar antes.
+  await page.getByRole("button", { name: "Item avulso" }).click();
+  await page.getByLabel("Nome do item").fill("Sacola avulsa Moderno");
+  await page.getByLabel("Valor").fill("1000");
+  await page.getByRole("button", { name: "Adicionar avulso" }).click();
+  const itens = page.getByRole("region", { name: /Itens da venda/ });
+  await expect(itens.getByText("Sacola avulsa Moderno")).toBeVisible();
+  await expect(itens.getByText("avulso", { exact: true })).toBeVisible();
+
+  // Desconto pelo link "Dar desconto", no total que está à vista.
+  await page.getByRole("button", { name: "Dar desconto" }).click();
+  await page.keyboard.type("200");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "− R$ 2,00" })).toBeVisible();
+
+  // O total fica preso na tela: no celular, acima da barra de baixo.
+  const registrar = page.getByRole("button", { name: "Registrar venda" });
+  await expect(registrar).toBeVisible();
+  await expect(registrar).toBeInViewport();
+  if (ehMobile()) {
+    const total = page.getByRole("region", { name: "Total da venda" });
+    await expect(total.getByText("R$ 8,00")).toBeVisible();
+    const [barra, nav] = await Promise.all([
+      total.boundingBox(),
+      page.getByRole("navigation", { name: "Navegação principal" }).boundingBox(),
+    ]);
+    expect(barra && nav && barra.y + barra.height <= nav.y + 1).toBe(true);
+  }
+  await semRolagemHorizontal(page);
+  await alvosGrandes(page);
+  await esperaContrasteAA(page);
+  await foto(page, "caixa-avulso");
+
+  await registrar.click();
+  const naoImprimir = page.getByRole("button", { name: /^Não( gerar)?$/ });
+  await naoImprimir.click();
+  await expect(page.getByText(/Venda registrada! Total R\$\s8,00/)).toBeVisible();
+});
+
+test("9. produtos e estoque no Moderno: grade de cartões, categorias, abas e o Ajustar", async ({ page }) => {
+  await usarModo(page, "moderno", "/produtos");
+  await expect(page.getByRole("heading", { level: 1, name: "Produtos" })).toBeVisible();
+  await expect(page.getByText(/\d+ produtos? cadastrados?/)).toBeVisible();
+  const cartao = page.getByRole("listitem").filter({ hasText: PRODUTO });
+  await expect(cartao.getByRole("link", { name: `Editar ${PRODUTO}` })).toBeVisible();
+  await expect(cartao.getByRole("button", { name: `Excluir ${PRODUTO}` })).toBeVisible();
+
+  await usarModo(page, "moderno", "/estoque");
+  const abas = page.getByRole("navigation", { name: "Partes do estoque" });
+  await expect(abas.getByRole("link", { name: "Produtos" })).toHaveAttribute("aria-current", "page");
+  const recorte = page.getByRole("group", { name: "Recorte do estoque" });
+  await recorte.getByRole("button", { name: "Estoque baixo" }).click();
+  await expect(page).toHaveURL(/low=1/);
+  await expect(recorte.getByRole("button", { name: "Estoque baixo" })).toHaveAttribute("aria-pressed", "true");
+  await recorte.getByRole("button", { name: "Todos" }).click();
+  await expect(page).not.toHaveURL(/low=1/);
+
+  // Um botão só por produto; dentro dele, as duas ações de sempre.
+  const linha = page.getByRole("listitem").filter({ hasText: PRODUTO });
+  const antes = Number((await linha.getByText(/Estoque: \d+/).textContent())?.replace(/\D/g, ""));
+  await linha.getByRole("button", { name: "Ajustar" }).click();
+  await expect(linha.getByRole("button", { name: "Receber entrada" })).toHaveAttribute("aria-pressed", "true");
+  await expect(linha.getByRole("button", { name: "Corrigir o total" })).toBeVisible();
+  await linha.getByRole("button", { name: "Aumentar 1" }).click();
+  await linha.getByRole("button", { name: "Salvar" }).click();
+  await expect(linha.getByText("Entrada de 1 registrada.")).toBeVisible();
+  // A etiqueta acompanha o banco assim que a tela recebe a lista nova.
+  await expect(linha.getByText(`Estoque: ${antes + 1}`, { exact: true })).toBeVisible();
+
+  await abas.getByRole("link", { name: "Movimentações" }).click();
+  await expect(page).toHaveURL(/\/estoque\/movimentacoes/);
+  await expect(page.getByRole("navigation", { name: "Partes do estoque" }).getByRole("link", { name: "Movimentações" })).toHaveAttribute("aria-current", "page");
+});
+
+test("10. financeiro no Moderno: abas em segmentado, números em blocos e formas de pagamento", async ({ page }) => {
+  await usarModo(page, "moderno", "/financeiro?tab=vendas&period=today");
+  const abas = page.getByRole("navigation", { name: "Seções do financeiro" });
+  await expect(abas.getByRole("link", { name: "Vendas" })).toHaveAttribute("aria-current", "page");
+  const faturamento = page.getByRole("region", { name: /Faturamento/ });
+  await expect(faturamento.getByText(/^Bruto/)).toBeVisible();
+  await expect(faturamento.getByText("Taxas das maquininhas")).toBeVisible();
+  await expect(faturamento.getByText("Líquido", { exact: true })).toBeVisible();
+
+  await abas.getByRole("link", { name: "Resumo" }).click();
+  await expect(page).toHaveURL(/tab=resumo/);
+  const formas = page.getByRole("region", { name: "Por forma de pagamento" });
+  await expect(formas.getByText("Pix")).toBeVisible();
+  await expect(page.getByRole("region", { name: /Resumo ·/ }).getByText("Resultado")).toBeVisible();
+  await semRolagemHorizontal(page);
+  await esperaContrasteAA(page);
+});

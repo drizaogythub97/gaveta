@@ -968,15 +968,62 @@ comprovante e "Limpar filtros" do Estoque no Gaveta; o X do anúncio e
 `*:focus-visible` global fica fora das camadas do Tailwind e vence
 `focus-visible:outline-none` — quem precisa tirar usa estilo direto.
 
+### Segunda rodada (01/01/2027, à noite): o Moderno em todas as telas
+
+O dono testou o Preview e recusou: "a única coisa que muda no modo moderno
+é um pouco da fonte e alguns blocos na página inicial". Pediu o protótipo
+inteiro — a mesma forma de expor os elementos em **todas** as telas —, só
+no Moderno, com os outros modos iguais. Feito nos dois apps:
+
+- **Letra base de 16 px** no Moderno (`html[data-ui-mode="moderno"]
+  { font-size: 100% }`, respeitando quem aumenta a letra do aparelho): é a
+  densidade do protótipo. Os outros modos seguem com 18 px. Por isso o alvo
+  do Moderno é `min-h-11` (44 px), nunca `h-10`.
+- **Peças comuns** em `components/app/moderno/estilos.ts` (classes: bloco,
+  lista num cartão só, item, chip, segmentado, botões, campo) e `pecas.tsx`
+  (`Cabecalho` com a linha-resumo da tela, `Voltar`, `Etiqueta` de
+  situação, `Vazio`, `AbasLinks`; no FiadoApp também `Avatar`). Os tons das
+  etiquetas (`--tom-*`), o trilho e a marca clara (`--marca-*`) só existem
+  no Moderno.
+- **Primitivos**: `Input` e `Textarea` ganham o campo do protótipo e o
+  `Button` ganha raio de 12 px e alvo de 44 px, tudo com `moderno:` (não
+  vale nos outros modos). Três regras fora das camadas, só no Moderno,
+  pegam o cartão clássico (`.bg-card.ring-foreground/10`), as listas
+  suspensas e o peso do título — é o que deixa os formulários no mesmo
+  desenho sem reescrever cada um.
+- **Telas com desenho próprio**: a página lê o cookie no servidor
+  (`getUiModeFromCookie`) e, no Moderno, devolve a sua versão, com os MESMOS
+  dados, ações e regras; componente de cliente recebe `moderno` como
+  propriedade (o `PosClient`, o `StockRow`, os filtros). Gaveta: Caixa
+  (ações do caixa no topo com o esperado na gaveta, pagamento em rádios à
+  vista, item avulso direto, desconto por link, total preso no rodapé do
+  celular), Produtos (grade de cartões, categorias em chips que somam),
+  Estoque (abas Produtos / Movimentações / Notas de compra, recortes em
+  chips, "Mais filtros" recolhido e um "Ajustar" por produto que abre
+  Receber entrada ou Corrigir o total), Financeiro (abas em segmentado,
+  números em blocos, Resumo com as formas de pagamento em barras pela RPC
+  da 0026), Configurações em lista e o painel com "Na gaveta". FiadoApp:
+  Clientes (a receber no cabeçalho, chips Com débito / Atrasados / Acima
+  do limite / Sem débito, inicial numa lista), Cliente (o saldo em
+  destaque, Receber / Cobrar / Espelho / Nova venda numa fileira),
+  Vendas (começa nas em aberto, chips de situação e de origem),
+  Inadimplentes com o Cobrar em cada linha, Nova venda e formulários em
+  cartões, Relatórios e Analytics em blocos.
+- **Sem migration nova**: a 0026 já tinha tudo o que as telas pedem.
+
 ### Decisões que a próxima sessão não deve refazer
 
 1. **O Moderno não substitui nada**: é a terceira opção. Simples e
-   Minimalista não mudam (a suíte completa prova).
-2. **As telas internas são as mesmas** em todos os modos; o Moderno troca a
-   casca, o painel e as cores. Tela nova que use `minimal:max-sm:` já vale
-   para ele.
+   Minimalista não mudam (a suíte completa e as fotos de referência provam).
+2. **No Moderno as telas têm o desenho do protótipo**, mas a lógica é uma
+   só: dados, Server Actions e regras ficam onde estavam; muda só o que a
+   tela devolve. Tela nova precisa dos dois desenhos.
 3. **Cor de dado deriva da marca ou é cinza** (`--dado-*`), com legenda de
    nome, porcentagem e valor: nada de paleta de arco-íris (pedido do dono).
+4. **Nada escondido numa lista suspensa onde o protótipo mostra botões**
+   (forma de pagamento, tema, recortes), e todo botão do Moderno tem o
+   nome visível contido no nome acessível (os rádios de pagamento dizem
+   "Débito" e o leitor de tela ouve "Cartão de débito").
 
 ### Testes
 
