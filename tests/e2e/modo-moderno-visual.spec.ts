@@ -106,6 +106,19 @@ test.afterAll(async () => {
   if (app && produtoId) await app.from("products").delete().eq("id", produtoId);
 });
 
+/**
+ * Espera o React montar a página (e o ThemeSync aplicar o tema do perfil).
+ * Não dá para esperar a rede ficar ociosa: no Preview protegido da Vercel ela
+ * nunca fica, e o teste estourava o tempo.
+ */
+async function esperaHidratar(page: Page) {
+  await page.waitForFunction(() => {
+    const main = document.querySelector("main");
+    return !!main && Object.keys(main).some((chave) => chave.startsWith("__react"));
+  });
+  await page.waitForTimeout(300);
+}
+
 /** Todas as telas do app, com os detalhes que existem nesta conta. */
 const ROTAS = () => [
   "/dashboard",
@@ -145,7 +158,7 @@ async function varrerTelas(page: Page, { alvos, escuro }: { alvos: boolean; escu
       // A classe do tema escuro direto no <html>, depois da hidratação (o
       // ThemeSync aplica o tema do perfil ao montar): confere as cores do
       // Moderno no escuro sem trocar o tema salvo na conta de teste.
-      await page.waitForLoadState("networkidle");
+      await esperaHidratar(page);
       await page.evaluate(() => {
         document.documentElement.classList.add("dark");
         document.documentElement.style.colorScheme = "dark";
@@ -309,7 +322,7 @@ test("7. no tema escuro, todas as telas mantêm o contraste AA", async ({ page }
   await varrerTelas(page, { alvos: false, escuro: true });
   for (const rota of ["/dashboard", "/caixa", "/financeiro"]) {
     await usarModo(page, "moderno", rota);
-    await page.waitForLoadState("networkidle");
+    await esperaHidratar(page);
     await page.evaluate(() => {
       document.documentElement.classList.add("dark");
       document.documentElement.style.colorScheme = "dark";
